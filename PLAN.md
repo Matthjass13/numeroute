@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 07/12/2026
-**Phase / tâche actuelle** : Phase 1 — initialisation du dépôt git
+**Phase / tâche actuelle** : Phase 1 — mise en place du déploiement sur GitHub Pages
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -14,8 +14,8 @@ Créer un jeu dans lequel le joueur doit trouver dans une grille une expression 
 - [ ] Complétion du CLAUDE.md et PLAN.md
 - [x] Choix de la stack (TypeScript + Vite + Vitest, GitHub Pages — voir `Decisions.md`)
 - [x] Choix du nom du projet : Numéroute
-- [ ] Initialisation du dépôt git
-- [ ] Initialisation du projet Vite + TypeScript + Vitest (structure `src/logic/`, `src/ui/`)
+- [x] Initialisation du dépôt git
+- [x] Initialisation du projet Vite + TypeScript + Vitest (structure `src/logic/`, `src/ui/`)
 - [ ] Mise en place du déploiement sur GitHub Pages
 
 ### Phase 2 — Création d'un MVP sur la base des mockups

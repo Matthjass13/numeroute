@@ -25,15 +25,15 @@ Le jeu doit également facilement être testable par moi sur ordinateur.
 
 ## Architecture
 
-Structure prévue (à ajuster à l'initialisation du projet) :
-
 ```
 src/
-  logic/   # Logique du jeu en TypeScript pur (grille, chemins, évaluation) — écrite par moi
-  ui/      # Affichage, écrans et gestion du toucher
-  main.ts  # Point d'entrée
-tests/     # Tests Vitest (principalement sur src/logic)
+  logic/          # Logique du jeu en TypeScript pur (grille, chemins, évaluation) — écrite par moi
+  ui/             # Affichage, écrans, styles et gestion du toucher
+  main.ts         # Point d'entrée
+tests/            # Tests Vitest (*.test.ts, principalement sur src/logic)
 index.html
+vite.config.ts    # Config Vite + Vitest (base '/numeroute/' pour GitHub Pages)
+tsconfig.json     # TypeScript en mode strict
 ```
 
 La logique (`src/logic/`) ne doit pas dépendre du DOM, pour rester testable et réutilisable
@@ -46,10 +46,12 @@ si un framework UI (ex. Svelte) est ajouté plus tard.
 
 ## Commandes essentielles
 
-Prévues une fois le projet initialisé :
-- `npm run dev` : serveur de développement (`npm run dev -- --host` pour tester sur téléphone via le Wi-Fi)
-- `npm test` : lancer les tests Vitest
-- `npm run build` : générer le site statique
+Prérequis : Node.js (LTS), puis `npm install` après un clone.
+- `npm run dev` : serveur de développement, page sur http://localhost:5173/numeroute/
+  (`npm run dev -- --host` pour tester sur téléphone via le Wi-Fi)
+- `npm test` : lancer les tests Vitest une fois (`npm run test:watch` pour les relancer à chaque modification)
+- `npm run build` : vérifier les types (tsc) et générer le site statique dans `dist/`
+- `npm run preview` : servir localement le contenu de `dist/`
 
 ## Règles
 ### Travail
