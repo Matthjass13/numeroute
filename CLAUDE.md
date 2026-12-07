@@ -62,6 +62,7 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 - PLAN.md est un document mouvant : il contient une structure initiale, mais il ne faut pas hésiter à la modifier selon la direction que prend le projet.
 ### Code
 - Commits au format Conventional Commits (`feat:`, `fix:`, `chore:`)
-- Branches : `feat/nom-court`, `fix/nom-court`
+- Branches : `feat/nom-court`, `fix/nom-court` (exception : travail direct sur `main` jusqu'au début du MVP)
+- Tout push sur `main` déclenche le déploiement sur GitHub Pages (https://matthjass13.github.io/numeroute/)
 
 ## Points d'attention connus

@@ -16,7 +16,7 @@ Créer un jeu dans lequel le joueur doit trouver dans une grille une expression 
 - [x] Choix du nom du projet : Numéroute
 - [x] Initialisation du dépôt git
 - [x] Initialisation du projet Vite + TypeScript + Vitest (structure `src/logic/`, `src/ui/`)
-- [ ] Mise en place du déploiement sur GitHub Pages
+- [ ] Mise en place du déploiement sur GitHub Pages (workflow `.github/workflows/deploy.yml` créé ; reste à activer Pages et vérifier le site en ligne)
 
 ### Phase 2 — Création d'un MVP sur la base des mockups
 - [ ] Création des composants UI
