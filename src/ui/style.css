@@ -1,11 +1,97 @@
 :root {
+  --text: #10202b;
+  --background: #ffffff;
+  --border: #10202b;
+  --selected: #bfe3f2;
+  --wrong: #ff7b7b;
+  --right: #b5e3a6;
+
   font-family: system-ui, sans-serif;
-  color: #1a1a1a;
-  background: #ffffff;
+  color: var(--text);
+  background: var(--background);
 }
 
 body {
   margin: 0;
   padding: 16px;
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding-top: 24px;
+}
+
+/* Nombre à trouver, dans un ovale comme sur les mockups */
+.target {
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 90px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 2.5rem;
+}
+
+/* Résultat de l'expression tracée */
+.result {
+  display: grid;
+  place-items: center;
+  width: 70%;
+  min-height: 56px;
+  border: 2px solid var(--border);
+  font-size: 1.4rem;
+  transition: background-color 0.15s;
+}
+
+.result.wrong {
+  background: var(--wrong);
+}
+
+.result.right {
+  background: var(--right);
+}
+
+.result.error {
+  font-size: 1rem;
+  padding: 8px;
   text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--size, 5), 1fr);
+  width: 100%;
+  border: 1px solid var(--border);
+  /* Empêche le défilement / zoom pendant le tracé au doigt */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.cell.selected {
+  background: var(--selected);
+}
+
+.new-game {
+  padding: 12px 24px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
 }

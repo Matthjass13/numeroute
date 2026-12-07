@@ -1,4 +1,4 @@
 import './ui/style.css';
+import { mountGame } from './ui/game';
 
-const app = document.querySelector<HTMLDivElement>('#app')!;
-app.innerHTML = `<h1>Numéroute</h1><p>Projet initialisé ✔</p>`;
+mountGame(document.querySelector<HTMLDivElement>('#app')!);

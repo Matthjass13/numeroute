@@ -27,8 +27,13 @@ Le jeu doit également facilement être testable par moi sur ordinateur.
 
 ```
 src/
-  logic/          # Logique du jeu en TypeScript pur (grille, chemins, évaluation) — écrite par moi
-  ui/             # Affichage, écrans, styles et gestion du toucher
+  logic/          # Logique du jeu en TypeScript pur — corps des fonctions écrits par moi
+    types.ts      #   types partagés (Grid, Position, Path…)
+    path.ts       #   voisinage et chemins
+    expression.ts #   évaluation des expressions
+    grid.ts       #   génération de la grille
+    secret.ts     #   choix du chemin secret (nombre cible)
+  ui/             # Affichage, écrans, styles et gestion du toucher (game.ts, style.css)
   main.ts         # Point d'entrée
 tests/            # Tests Vitest (*.test.ts, principalement sur src/logic)
 index.html
@@ -62,7 +67,7 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 - PLAN.md est un document mouvant : il contient une structure initiale, mais il ne faut pas hésiter à la modifier selon la direction que prend le projet.
 ### Code
 - Commits au format Conventional Commits (`feat:`, `fix:`, `chore:`)
-- Branches : `feat/nom-court`, `fix/nom-court` (exception : travail direct sur `main` jusqu'au début du MVP)
+- Je crée moi-même les nouvelles branches au fur et à mesure.
 - Tout push sur `main` déclenche le déploiement sur GitHub Pages (https://matthjass13.github.io/numeroute/)
 
 ## Points d'attention connus
