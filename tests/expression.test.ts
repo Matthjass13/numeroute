@@ -37,16 +37,46 @@ describe('evaluate', () => {
     expect(evaluate('')).toBeNull();
   });
 
-  it('renvoie null si elle commence ou finit par un opérateur', () => {
+  it('renvoie null si elle commence par un opérateur autre que - ou finit par un opérateur', () => {
     expect(evaluate('+3')).toBeNull();
-    expect(evaluate('-3')).toBeNull();
+    expect(evaluate('X3')).toBeNull();
+    expect(evaluate(':3')).toBeNull();
     expect(evaluate('3+')).toBeNull();
     expect(evaluate('9X')).toBeNull();
+    expect(evaluate('-')).toBeNull();
+  });
+
+  it('accepte un signe - au début (nombre négatif)', () => {
+    expect(evaluate('-3')).toBe(-3);
+    expect(evaluate('-12+5')).toBe(-7);
+    expect(evaluate('-3-4')).toBe(-7);
+    expect(evaluate('-3X2+1')).toBe(-5);
+    expect(evaluate('-8:4:2')).toBe(-1);
+  });
+
+  it('refuse un signe - initial mal formé', () => {
+    expect(evaluate('--3')).toBeNull();
+    expect(evaluate('-05')).toBeNull();
+    expect(evaluate('-5:0')).toBeNull();
   });
 
   it('renvoie null pour deux opérateurs consécutifs', () => {
     expect(evaluate('3++4')).toBeNull();
     expect(evaluate('3X-4')).toBeNull();
+    expect(evaluate('3+-4')).toBeNull();
+  });
+
+  it('refuse les nombres à plusieurs chiffres commençant par 0', () => {
+    expect(evaluate('05')).toBeNull();
+    expect(evaluate('05+1')).toBeNull();
+    expect(evaluate('1+05')).toBeNull();
+    expect(evaluate('00')).toBeNull();
+  });
+
+  it('accepte 0 seul et les nombres contenant 0 ailleurs qu’en tête', () => {
+    expect(evaluate('0')).toBe(0);
+    expect(evaluate('0X5')).toBe(0);
+    expect(evaluate('10+20')).toBe(30);
   });
 
   it('renvoie null pour une division par zéro', () => {

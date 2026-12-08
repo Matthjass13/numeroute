@@ -48,6 +48,7 @@ si un framework UI (ex. Svelte) est ajouté plus tard.
 - Mockups : `mockups/`
 - Decisions prises : `Decisions.md`
 - Questions ouvertes : `QuestionsOuvertes.md`
+- Bugs connus : `BUGS.md`
 
 ## Commandes essentielles
 

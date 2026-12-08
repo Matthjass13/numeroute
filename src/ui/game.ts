@@ -39,7 +39,7 @@ export function mountGame(root: HTMLElement): void {
       <div class="target" aria-label="Nombre à trouver"></div>
       <div class="result" aria-live="polite">?</div>
       <div class="grid"></div>
-      <button class="new-game" type="button">Nouvelle partie</button>
+      <button class="new-game" type="button">Rejouer</button>
     </main>
   `;
   const targetEl = root.querySelector<HTMLDivElement>('.target')!;
@@ -58,7 +58,7 @@ export function mountGame(root: HTMLElement): void {
       showError(error);
       return;
     }
-    targetEl.textContent = String(state.target);
+    targetEl.textContent = formatNumber(state.target);
     renderGrid();
     updateDisplay();
   }
@@ -177,7 +177,9 @@ export function mountGame(root: HTMLElement): void {
   start();
 }
 
-/** Affiche au plus 2 décimales (ex. 3.5 → « 3,5 »). */
+/** Affiche au plus 2 décimales (ex. 3.5 → « 3,5 ») ; jamais de « -0 » (ex. -0, ou -0,001 arrondi). */
 function formatNumber(value: number): string {
-  return value.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+  const rounded = Math.round(value * 100) / 100;
+  // -0 === 0 est vrai : on remplace -0 par 0 pour ne pas afficher « -0 ».
+  return (rounded === 0 ? 0 : rounded).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 }
