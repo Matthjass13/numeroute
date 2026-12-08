@@ -8,7 +8,7 @@ import { shuffleFisherYates } from './grid';
 /** 
  * Choisit au hasard dans la grille un chemin secret de `length` cases tel que :
  * - chaque case est voisine de la précédente et aucune case n'est utilisée deux fois ;
- * - son expression est valide (sa valeur sera le nombre cible : elle peut être négative ou décimale).
+ * - son expression est valide (sa valeur sera le nombre cible : elle peut être négative ou fractionnaire).
  *
  * Renvoie null s'il n'existe aucun chemin convenable dans la grille.
  * Utilise `random` plutôt que Math.random, comme generateGrid.

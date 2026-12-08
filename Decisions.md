@@ -9,13 +9,14 @@
 | 07/12/2026 | Déploiement automatique sur GitHub Pages via GitHub Actions à chaque push sur `main` (tests + build avant publication) | Pas de manipulation manuelle, et un site cassé n'est pas publié si les tests ou la compilation échouent |
 | 07/12/2026 | Règles : chemin de cases voisines (8 directions, diagonales comprises), chaque case utilisée une seule fois ; chiffres consécutifs = un nombre à plusieurs chiffres | Déduit des mockups (9 → X → 4 → + → 3 → 0 = 9X4+30 = 66) |
 | 07/12/2026 | Priorités mathématiques (X et : avant + et -) | Cohérent avec le calcul mental enseigné à l'école |
-| 07/12/2026 | Résultats décimaux autorisés pour la division ; division par zéro = expression invalide | Choix du développeur |
+| 07/12/2026 | Résultats non entiers autorisés pour la division ; division par zéro = expression invalide | Choix du développeur |
 | 07/12/2026 | Victoire avec toute expression égale à la cible (pas forcément l'expression secrète) | Plus juste pour le joueur ; l'expression secrète garantit seulement qu'une solution existe |
 | 07/12/2026 | Pour la logique : Claude écrit types, signatures et tests ; le développeur écrit le corps des fonctions | Apprentissage de la logique, guidé par les tests |
 | 07/12/2026 | Séparation `src/logic/` (TypeScript pur) / `src/ui/` | Rendre la logique testable et permettre d'ajouter un framework UI (ex. Svelte) plus tard sans la réécrire |
 | 07/12/2026 | Nombres à plusieurs chiffres commençant par 0 (ex. « 05 ») refusés ; « 0 » seul accepté | Choix du développeur : écriture naturelle des nombres |
 | 07/12/2026 | Bouton « Rejouer » visible dès le début, qui régénère une partie ; pas de score ni de chronomètre pour le MVP | Choix du développeur ; score/chrono envisagés plus tard (Phase x) |
 | 07/12/2026 | Pas d'affichage de l'expression tracée, seulement son résultat | Choix du développeur, conforme aux mockups |
-| 08/12/2026 | Le nombre cible peut être négatif ou décimal (toute expression valide peut servir de chemin secret) ; il est affiché comme le résultat (au plus 2 décimales, virgule) | Choix du développeur |
+| 08/12/2026 | Le nombre cible peut être négatif ou fractionnaire (toute expression valide peut servir de chemin secret) ; il est affiché comme le résultat | Choix du développeur |
 | 08/12/2026 | Une expression peut commencer par un signe « - » (nombre négatif), uniquement en tête : « -3X2+1 » vaut -5, « 3X-4 » reste invalide | Choix du développeur |
 | 08/12/2026 | Chemin secret construit case par case avec des règles (isAllowedNext) et retour arrière (backtracking), au lieu de chemins tirés au hasard puis testés | Chaque chemin complet est valide par construction ; fiable même pour des chemins longs, et renvoie null avec certitude s'il n'existe aucun chemin |
+| 08/12/2026 | Toutes les valeurs (cible et résultat) sont des fractions irréductibles exactes (`src/logic/fraction.ts`), affichées en fraction superposée (entier tel quel) ; comparaison exacte, sans tolérance. `number` gardé pour num/den (pas de `bigint`) | Corrige le bug n° 1 (cible arrondie « 0 » ≠ 3:756) ; pas d'arrondi ni d'erreur de calcul des décimaux. Les dépassements de 2⁵³ ne concernent que des expressions très longues, qui ne peuvent pas égaler la cible |

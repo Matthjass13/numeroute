@@ -1,36 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import { evaluate, isTargetReached } from '../src/logic/expression';
+import type { Fraction } from '../src/logic/fraction';
+
+/** Raccourci pour écrire les fractions attendues : f(7, 2) = { num: 7, den: 2 }. */
+function f(num: number, den: number): Fraction {
+  return { num, den };
+}
 
 describe('evaluate', () => {
   it('calcule les exemples des mockups', () => {
-    expect(evaluate('9X4')).toBe(36);
-    expect(evaluate('9X4+30')).toBe(66);
+    expect(evaluate('9X4')).toEqual(f(36, 1));
+    expect(evaluate('9X4+30')).toEqual(f(66, 1));
   });
 
   it('lit un nombre seul, y compris à plusieurs chiffres', () => {
-    expect(evaluate('7')).toBe(7);
-    expect(evaluate('42')).toBe(42);
+    expect(evaluate('7')).toEqual(f(7, 1));
+    expect(evaluate('42')).toEqual(f(42, 1));
   });
 
   it('applique les priorités : X et : avant + et -', () => {
-    expect(evaluate('2+3X4')).toBe(14);
-    expect(evaluate('20-6:3')).toBe(18);
-    expect(evaluate('2+3X4-6:3')).toBe(12);
+    expect(evaluate('2+3X4')).toEqual(f(14, 1));
+    expect(evaluate('20-6:3')).toEqual(f(18, 1));
+    expect(evaluate('2+3X4-6:3')).toEqual(f(12, 1));
   });
 
   it('calcule de gauche à droite à priorité égale', () => {
-    expect(evaluate('10-4-3')).toBe(3);
-    expect(evaluate('8:4:2')).toBe(1);
-    expect(evaluate('8:4X2')).toBe(4);
+    expect(evaluate('10-4-3')).toEqual(f(3, 1));
+    expect(evaluate('8:4:2')).toEqual(f(1, 1));
+    expect(evaluate('8:4X2')).toEqual(f(4, 1));
   });
 
-  it('autorise les résultats décimaux', () => {
-    expect(evaluate('7:2')).toBe(3.5);
-    expect(evaluate('1:4+1')).toBe(1.25);
+  it('donne un résultat exact sous forme de fraction irréductible', () => {
+    expect(evaluate('7:2')).toEqual(f(7, 2));
+    expect(evaluate('1:4+1')).toEqual(f(5, 4));
+    expect(evaluate('1:3')).toEqual(f(1, 3));
+    expect(evaluate('6:4')).toEqual(f(3, 2));
+    expect(evaluate('3:756')).toEqual(f(1, 252));
+    expect(evaluate('-3:756')).toEqual(f(-1, 252));
+    expect(evaluate('1:3X3')).toEqual(f(1, 1));
   });
 
   it('accepte 0 divisé par un nombre', () => {
-    expect(evaluate('0:5')).toBe(0);
+    expect(evaluate('0:5')).toEqual(f(0, 1));
   });
 
   it('renvoie null pour une expression vide', () => {
@@ -47,11 +58,11 @@ describe('evaluate', () => {
   });
 
   it('accepte un signe - au début (nombre négatif)', () => {
-    expect(evaluate('-3')).toBe(-3);
-    expect(evaluate('-12+5')).toBe(-7);
-    expect(evaluate('-3-4')).toBe(-7);
-    expect(evaluate('-3X2+1')).toBe(-5);
-    expect(evaluate('-8:4:2')).toBe(-1);
+    expect(evaluate('-3')).toEqual(f(-3, 1));
+    expect(evaluate('-12+5')).toEqual(f(-7, 1));
+    expect(evaluate('-3-4')).toEqual(f(-7, 1));
+    expect(evaluate('-3X2+1')).toEqual(f(-5, 1));
+    expect(evaluate('-8:4:2')).toEqual(f(-1, 1));
   });
 
   it('refuse un signe - initial mal formé', () => {
@@ -74,9 +85,9 @@ describe('evaluate', () => {
   });
 
   it('accepte 0 seul et les nombres contenant 0 ailleurs qu’en tête', () => {
-    expect(evaluate('0')).toBe(0);
-    expect(evaluate('0X5')).toBe(0);
-    expect(evaluate('10+20')).toBe(30);
+    expect(evaluate('0')).toEqual(f(0, 1));
+    expect(evaluate('0X5')).toEqual(f(0, 1));
+    expect(evaluate('10+20')).toEqual(f(30, 1));
   });
 
   it('renvoie null pour une division par zéro', () => {
@@ -87,19 +98,22 @@ describe('evaluate', () => {
 
 describe('isTargetReached', () => {
   it('est vrai quand la valeur égale la cible', () => {
-    expect(isTargetReached(66, 66)).toBe(true);
+    expect(isTargetReached(f(66, 1), f(66, 1))).toBe(true);
+    expect(isTargetReached(f(1, 3), f(1, 3))).toBe(true);
   });
 
   it('est faux quand la valeur diffère', () => {
-    expect(isTargetReached(36, 66)).toBe(false);
+    expect(isTargetReached(f(36, 1), f(66, 1))).toBe(false);
+    expect(isTargetReached(f(-1, 3), f(1, 3))).toBe(false);
   });
 
   it('est faux quand la valeur est null', () => {
-    expect(isTargetReached(null, 66)).toBe(false);
+    expect(isTargetReached(null, f(66, 1))).toBe(false);
   });
 
-  it('tolère les petites erreurs d’arrondi', () => {
-    expect(isTargetReached(5.0000000001, 5)).toBe(true);
-    expect(isTargetReached(5.001, 5)).toBe(false);
+  it('compare exactement, sans arrondi (bug n° 1)', () => {
+    expect(isTargetReached(evaluate('0X8'), evaluate('3:756')!)).toBe(false);
+    expect(isTargetReached(f(33, 100), f(1, 3))).toBe(false);
+    expect(isTargetReached(evaluate('2:6'), evaluate('1:3')!)).toBe(true);
   });
 });

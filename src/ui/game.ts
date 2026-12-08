@@ -2,10 +2,11 @@ import { generateGrid } from '../logic/grid';
 import { pickSecretPath } from '../logic/secret';
 import { canExtendPath, pathToExpression } from '../logic/path';
 import { evaluate, isTargetReached } from '../logic/expression';
+import type { Fraction } from '../logic/fraction';
 import type { Grid, Path, Position } from '../logic/types';
 
 const GRID_SIZE = 5;
-const SECRET_LENGTH = 5;
+const SECRET_LENGTH = 7;
 const MAX_GRID_ATTEMPTS = 50;
 /** Délai avant d'effacer un chemin raté, en millisecondes. */
 const CLEAR_DELAY_MS = 700;
@@ -14,7 +15,7 @@ const HITBOX_RATIO = 0.7;
 
 interface GameState {
   grid: Grid;
-  target: number;
+  target: Fraction;
   path: Path;
   dragging: boolean;
   won: boolean;
@@ -58,7 +59,7 @@ export function mountGame(root: HTMLElement): void {
       showError(error);
       return;
     }
-    targetEl.textContent = formatNumber(state.target);
+    showValue(targetEl, state.target);
     renderGrid();
     updateDisplay();
   }
@@ -90,7 +91,8 @@ export function mountGame(root: HTMLElement): void {
       return;
     }
     const value = evaluate(pathToExpression(state.grid, state.path));
-    resultEl.textContent = value === null ? '…' : formatNumber(value);
+    if (value === null) resultEl.textContent = '…';
+    else showValue(resultEl, value);
     if (value !== null) {
       resultEl.classList.add(isTargetReached(value, state.target) ? 'right' : 'wrong');
     }
@@ -177,9 +179,32 @@ export function mountGame(root: HTMLElement): void {
   start();
 }
 
-/** Affiche au plus 2 décimales (ex. 3.5 → « 3,5 ») ; jamais de « -0 » (ex. -0, ou -0,001 arrondi). */
-function formatNumber(value: number): string {
-  const rounded = Math.round(value * 100) / 100;
-  // -0 === 0 est vrai : on remplace -0 par 0 pour ne pas afficher « -0 ».
-  return (rounded === 0 ? 0 : rounded).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+/**
+ * Affiche une valeur exacte dans `el` : un entier tel quel (« -7 »),
+ * sinon une fraction superposée (numérateur, barre, dénominateur), le signe devant (« - 1/3 »).
+ */
+function showValue(el: HTMLElement, value: Fraction): void {
+  el.replaceChildren();
+  if (value.den === 1) {
+    el.textContent = String(value.num);
+    return;
+  }
+  const wrapper = document.createElement('span');
+  wrapper.className = 'value';
+  wrapper.setAttribute('aria-label', `${value.num} sur ${value.den}`);
+  if (value.num < 0) {
+    const sign = document.createElement('span');
+    sign.textContent = '-';
+    wrapper.append(sign);
+  }
+  const fraction = document.createElement('span');
+  fraction.className = 'fraction';
+  const num = document.createElement('span');
+  num.textContent = String(Math.abs(value.num));
+  const den = document.createElement('span');
+  den.className = 'den';
+  den.textContent = String(value.den);
+  fraction.append(num, den);
+  wrapper.append(fraction);
+  el.append(wrapper);
 }

@@ -8,7 +8,7 @@ import {DIGITS, OPERATORS} from './types';
  * Utilise `random` (et pas Math.random directement) : les tests peuvent ainsi
  * fournir un générateur prévisible.
  */
-export function generateGrid(size: number, random: RandomFn = Math.random, numberProportion=0.5): Grid {
+export function generateGrid(size: number, random: RandomFn = Math.random, numberProportion=0.6): Grid {
 
   const cells: Cell[] = [];
 

@@ -31,6 +31,7 @@ src/
     types.ts      #   types partagés (Grid, Position, Path…)
     path.ts       #   voisinage et chemins
     expression.ts #   évaluation des expressions
+    fraction.ts   #   fractions irréductibles exactes (toutes les valeurs du jeu)
     grid.ts       #   génération de la grille
     secret.ts     #   choix du chemin secret (nombre cible)
   ui/             # Affichage, écrans, styles et gestion du toucher (game.ts, style.css)

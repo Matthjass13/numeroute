@@ -38,7 +38,7 @@ describe('pickSecretPath', () => {
     expectValidPath(MOCKUP_GRID, path!);
   });
 
-  it('donne une expression valide (valeur négative ou décimale acceptée)', () => {
+  it('donne une expression valide (valeur négative ou fractionnaire acceptée)', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const path = pickSecretPath(MOCKUP_GRID, 5, seededRandom(seed))!;
       const value = evaluate(expressionOf(MOCKUP_GRID, path));

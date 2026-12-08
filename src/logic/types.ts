@@ -4,6 +4,7 @@ export type Digit = (typeof DIGITS)[number];
 
 /** Opérateurs pouvant apparaître dans une case (mêmes symboles que les mockups). */
 export const OPERATORS = ['+', '-', 'X', ':'] as const;
+//export const OPERATORS = [':'] as const;
 export type Operator = (typeof OPERATORS)[number];
 
 /** Contenu d'une case : un chiffre ou un opérateur. */
