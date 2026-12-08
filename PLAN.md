@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 08/12/2026
-**Phase / tâche actuelle** : Phase 2 — finalisation du MVP (bug n° 2, jouabilité)
+**Phase / tâche actuelle** : Phase J — jouabilité (avec le bug n° 2)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -10,8 +10,11 @@ Créer un jeu dans lequel le joueur doit trouver dans une grille une expression 
 
 ## Phases
 
-### Phase 1 — Fondations 
-- [ ] Complétion du CLAUDE.md et PLAN.md
+Ordre conseillé : J (+ bug n° 2) → N → E → puis F, T, G, P selon les envies.
+Factoriser (N) avant d'ajouter des écrans et des modes (E, T) coûte moins cher qu'après.
+
+### Phase 1 — Fondations ✅
+- [x] Complétion du CLAUDE.md et PLAN.md
 - [x] Choix de la stack (TypeScript + Vite + Vitest, GitHub Pages — voir `Decisions.md`)
 - [x] Choix du nom du projet : Numéroute
 - [x] Initialisation du dépôt git
@@ -36,64 +39,76 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
 - [x] `expression.ts` : accepter un signe `-` en tête d'expression (`evaluate`)
 - [x] `secret.ts` : construction du chemin secret avec règles et retour arrière — `isAllowedNext`, `candidatePositions`, `extendPath`, puis réécriture de `pickSecretPath`
 
-### Phase J - Amélioration de la jouabilité
-- [ ] Déterminer une proportion judicieuse pour les chiffres et les opérateurs
-- [ ] Déterminer une longueur de chemin adéquate
+### Phase J — Amélioration de la jouabilité
+- [ ] Déterminer une proportion judicieuse pour les chiffres et les opérateurs (lié au bug n° 2, voir Phase D)
+- [ ] Déterminer une longueur de chemin secret adéquate
 - [ ] Ajout d'un bouton pour afficher des indices :
+  - [ ] (avant ça, faire en sorte que la longueur soit générée aléatoirement dans un intervalle raisonnable)
   - [ ] Premier indice = première case de la solution affichée en couleur
   - [ ] Deuxième indice = dernière case de la solution affichée en couleur
-  - [ ] Troisième indice = longueur de la solution 
-  - [ ] (avant ça, faire en sorte que la longueur soit générée aléatoirement dans un intervalle raisonnable)
+  - [ ] Troisième indice = longueur de la solution
+- [ ] Bouton « Voir la solution » quand le joueur abandonne : animation du chemin secret case par case
+- [ ] Colorer chaque case du chemin tracé par l'utilisateur avec un bleu de plus en plus foncé
+- [ ] Comparer l'effet des cases colorées avec cet autre effet : tracé des traits qui relient les nombres dans le chemin (cf affichage du boggle netflix), choisir quel effet rend mieux.
 
-
-
-
-### Phase F — Autres fonctionnalités
-- [ ] Implémentation d'autres opérateurs que les 4 opérateurs usuels
-  - [ ] Parenthèses
-  - [ ] Factorielle
-  - [ ] Puissance
-- [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées
-- [ ] Ajout d'un chronomètre
-- [ ] Ajout de gestion du score : chaque case utilisée rapporte un point
-- [ ] Conception d'un mode multi-joueur (à réfléchir)
-
-...
-
-
-### Phase T - Mode de jeu à la tetris
-- [ ] Ajout d'un nouveau mode ou quand le joueur trouve une solution, les cases sélectionnées disparaisse :
-  Les cases au dessus tombent et le joueur doit trouver la prochaine valeur dans le tableau partiel.
-
-### Phase E — Autres écrans ou mode de jeu
-- [ ] Écrans envisagés : menu, jeu, paramètres…
-  - [ ] Menu principal
-  - [ ] MVP
-  - [ ] Autres modes
-- [ ] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans
-
-...
-
-### Phase G — Amélioration des graphismes
-
-- [ ] Rendre le jeu un peu moins basique visuellement
-  - [ ] Colorer chaque case du chemin tracé par l'utilisateur avec un bleu de plus en plus foncé
-  - [ ] Comparer cet effet avec un autre effet : tracé des traits qui relient les nombres dans le chemin
-  (cf affichage du boggle netflix), choisir quel effet rend mieux.
-- [ ] Ajouter de petites animations
-
-...
-
-### Phase D - Débugage
+### Phase D — Débogage
 - [ ] Résoudre les bugs dans BUGS.md.
   - [x] Bug n° 1 (option D, valeurs en fractions exactes) :
     - [x] `fraction.ts` : `gcd`, `makeFraction`, `fromInteger`, `add`, `subtract`, `multiply`, `divide`, `equals` (tests `fraction.test.ts`)
     - [x] `expression.ts` : adapter `evaluate`, `applyOperator`, `isTargetReached` aux fractions (tests `expression.test.ts`)
-  - [ ] Bug n° 2 (grille 3×3 + chemin de 9 : trop d'opérateurs pour une expression valide) — correction à choisir
+  - [ ] Bug n° 2 (grille 3×3 + chemin de 9 : trop d'opérateurs pour une expression valide) — correction à choisir, à traiter avec la Phase J
 
-
-### Phase F — Nettoyage et factorisation du code
+### Phase N — Nettoyage et factorisation du code
 - [ ] Cleaner / factoriser le code pour qu'il soit plus facilement maintenable et modifiable.
 
-### Phase M - Maintenance 
+### Phase E — Autres écrans
+- [ ] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans
+- [ ] Écrans envisagés :
+  - [ ] Menu principal (choix du mode)
+  - [ ] Jeu (MVP)
+  - [ ] Paramètres
+  - [ ] Autres modes (voir Phase T)
+- [ ] Niveaux de difficulté par niveau scolaire, dans les paramètres, par exemple :
+  - débutant : seulement + et -, cibles entières positives ;
+  - intermédiaire : + - X :, cibles entières ;
+  - avancé : nombres négatifs et fractions.
+  (réglages de `generateGrid` et `isAllowedNext`)
+
+### Phase F — Autres fonctionnalités
+- [ ] Implémentation d'autres opérateurs que les 4 opérateurs usuels
+  - [ ] Parenthèses
+  - [ ] Factorielle (à limiter aux petits nombres)
+  - [ ] Puissance (penser à plafonner l'exposant)
+  - [ ] Pourcentage (50+10% = 50.1)
+  - [ ] Valeur absolue
+  - [ ] Inconnues x et y (pour entrainer le calcul littéral, à faire probablement dans un mode à part)
+- [ ] Ajout de cases spéciales :
+  - [ ] Mur : des cases à remplir en noir : pas utilisables.
+    Permettrait simplement de varier les affichage : on pourrait ainsi avoir des grilles trouées comme aux mots croisés
+- [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées
+- [ ] Ajout d'un chronomètre ou d'un minuteur
+- [ ] Ajout de gestion du score : chaque case utilisée rapporte un point
+  - [ ] Bonus : chemin utilisant les 4 opérateurs, chemin plus long que la solution secrète…
+- [ ] Conception d'un mode multi-joueur (à réfléchir ; le défi du jour de la Phase T en est une version sans serveur)
+- [ ] Après avoir fait quelques parties, génération d'un historique avec l'expression trouvée et le résultat à viser
+
+### Phase T — Autres modes de jeu
+- [ ] Mode « Tetris » : quand le joueur trouve une solution, les cases sélectionnées disparaissent.
+  Les cases au dessus tombent et le joueur doit trouver la prochaine valeur dans le tableau partiel.
+- [ ] Défi du jour : même grille pour tout le monde chaque jour (générateur aléatoire initialisé avec la date,
+  comme `seededRandom`), résultat partageable façon Wordle (« Numéroute #12 — trouvé en 1 min 20 »)
+- [ ] Mode « Toutes les solutions » : trouver un maximum d'expressions différentes égales à la cible
+  en temps limité (plus proche du Boggle ; se combine avec le score)
+
+### Phase G — Amélioration des graphismes
+- [ ] Rendre le jeu un peu moins basique visuellement
+  - [ ] Ajouter un peu de couleur
+- [ ] Ajouter de petites animations comme par exemple en cas de chemin trouvé.
+- [ ] Accessibilité daltonisme : ne pas reposer que sur rouge / vert (ajouter ✓ / ✗ ou une icône)
+
+### Phase P — Confort mobile
+- [ ] PWA : installable sur l'écran d'accueil, plein écran, et ouvrable hors ligne même après fermeture de l'onglet (service worker)
+- [ ] Vibration à la victoire (`navigator.vibrate`, Android uniquement)
+
+### Phase M — Maintenance 
 - [ ] Implémentation de correctifs suite au retour des joueurs
