@@ -62,6 +62,7 @@ export function mountGame(root: HTMLElement): void {
   const hintsEl = root.querySelector<HTMLUListElement>('.hints')!;
   const hintBtn = root.querySelector<HTMLButtonElement>('.hint')!;
   const newGameBtn = root.querySelector<HTMLButtonElement>('.new-game')!;
+  const trace = createTrace();
 
   let state: GameState;
   let clearTimer: number | undefined;
@@ -93,8 +94,8 @@ export function mountGame(root: HTMLElement): void {
     }
 
     const texts = [
-      'Départ : case entourée en orange',
-      'Arrivée : case entourée en violet',
+      'Départ : case orange',
+      'Arrivée : case violette',
       `Longueur : ${secret.length} cases`,
     ];
     hintsEl.replaceChildren(
@@ -129,24 +130,24 @@ export function mountGame(root: HTMLElement): void {
         gridEl.append(cell);
       });
     });
+    gridEl.append(trace.svg);
   }
 
   function updateDisplay(): void {
-    const selected = new Set(state.path.map((p) => `${p.row},${p.col}`));
-    for (const cell of gridEl.querySelectorAll<HTMLDivElement>('.cell')) {
-      cell.classList.toggle('selected', selected.has(`${cell.dataset.row},${cell.dataset.col}`));
-    }
+    const value = state.path.length === 0 ? null : evaluate(pathToExpression(state.grid, state.path));
+    const reached = isTargetReached(value, state.target);
+    drawTrace(trace, state.path, state.grid.length);
+    trace.svg.classList.toggle('right', reached);
 
     resultEl.classList.remove('right', 'wrong');
     if (state.path.length === 0) {
       resultEl.textContent = '?';
       return;
     }
-    const value = evaluate(pathToExpression(state.grid, state.path));
     if (value === null) resultEl.textContent = '…';
     else showValue(resultEl, value);
     if (value !== null) {
-      resultEl.classList.add(isTargetReached(value, state.target) ? 'right' : 'wrong');
+      resultEl.classList.add(reached ? 'right' : 'wrong');
     }
   }
 
@@ -233,6 +234,41 @@ export function mountGame(root: HTMLElement): void {
   }
 
   start();
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Tracé du chemin : un calque SVG posé sur la grille (ligne brisée + point de départ). */
+interface Trace {
+  svg: SVGSVGElement;
+  line: SVGPolylineElement;
+  dot: SVGCircleElement;
+}
+
+function createTrace(): Trace {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.classList.add('trace');
+  svg.setAttribute('aria-hidden', 'true');
+  const line = document.createElementNS(SVG_NS, 'polyline');
+  const dot = document.createElementNS(SVG_NS, 'circle');
+  dot.setAttribute('r', '0.2'); // rayon en cases, comme le reste du repère
+  svg.append(line, dot);
+  return { svg, line, dot };
+}
+
+/**
+ * Dessine `path` en reliant les centres des cases par des segments droits.
+ * Le repère du SVG compte en cases : le centre de la case (r, c) est au point (c + 0,5 ; r + 0,5).
+ */
+function drawTrace(trace: Trace, path: Path, size: number): void {
+  trace.svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  trace.line.setAttribute('points', path.map((p) => `${p.col + 0.5},${p.row + 0.5}`).join(' '));
+  const start = path[0];
+  trace.dot.style.display = start ? '' : 'none';
+  if (start) {
+    trace.dot.setAttribute('cx', String(start.col + 0.5));
+    trace.dot.setAttribute('cy', String(start.row + 0.5));
+  }
 }
 
 /**

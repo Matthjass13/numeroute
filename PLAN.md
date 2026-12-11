@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 11/12/2026
-**Phase / tâche actuelle** : Phase J — jouabilité (tracé du chemin en traits)
+**Phase / tâche actuelle** : Phase J — jouabilité (bouton « Voir la solution »)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -49,7 +49,8 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
   - [x] Premier indice = première case de la solution affichée en couleur
   - [x] Deuxième indice = dernière case de la solution affichée en couleur
   - [x] Troisième indice = longueur de la solution
-- [ ] Remplacer l'effet des cases colorées par cet autre effet : tracé des traits qui relient les nombres dans le chemin (cf affichage du boggle netflix). Un tracé en ligne droite qui relie les centres des cases convient. Pour l'affichage des indices 1 et 2, colorer les cases au lieu des bordures.
+- [x] Remplacer l'effet des cases colorées par cet autre effet : tracé des traits qui relient les nombres dans le chemin (cf affichage du boggle netflix). Un tracé en ligne droite qui relie les centres des cases convient. Pour l'affichage des indices 1 et 2, colorer les cases au lieu des bordures.
+  (calque SVG posé sur la grille, `drawTrace` dans `game.ts` : réutilisable pour animer la solution ; trait vert quand la cible est atteinte)
 - [ ] Bouton « Voir la solution » quand le joueur abandonne : animation du chemin secret case par case
 
 ### Phase D — Débogage
