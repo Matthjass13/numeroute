@@ -48,7 +48,7 @@ Implémentée et testée (69 tests au vert).
 
 ## 2. « Impossible de générer une grille avec un chemin secret » sur une grille 3×3 avec un chemin de 9
 
-**Statut** : ouvert — découvert le 08/12/2026
+**Statut** : résolu le 11/12/2026 (option B) — découvert le 08/12/2026
 
 ### Symptôme
 Avec `GRID_SIZE = 3` et `SECRET_LENGTH = 9` dans `src/ui/game.ts`, le jeu affiche toujours
@@ -71,7 +71,13 @@ Règle générale : un chemin de `length` cases contient au plus `⌊length / 2�
 donc il faut que la grille contienne au moins `⌈length / 2⌉` chiffres. Ce n'est pas suffisant
 (il faut aussi que les cases soient bien placées), mais c'est nécessaire.
 
-### Corrections possibles (à choisir)
+### Correction retenue (option B)
+`generateGrid` reçoit un paramètre `minDigits` ; `createGame` (`src/ui/game.ts`) passe
+`Math.ceil(longueur / 2)`. De plus, la longueur est désormais tirée entre 3 et min(12, taille² - 1) :
+un chemin ne remplit donc plus jamais toute la grille (effet proche de l'option C).
+Mesuré sur 300 parties par taille (3×3, 4×4, 5×5) : 0 échec, environ 1 grille générée par partie.
+
+### Corrections possibles (pour mémoire)
 - **A.** Arrondir le nombre de chiffres au-dessus (`Math.ceil` au lieu de `Math.floor`) dans `generateGrid` :
   règle le cas 3×3 / 9 (5 chiffres), mais une grille pleine reste difficile.
 - **B.** Garantir au moins `⌈length / 2⌉` chiffres dans la grille (paramètre de `generateGrid`).

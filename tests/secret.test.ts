@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { candidatePositions, isAllowedNext, pickSecretPath } from '../src/logic/secret';
+import {
+  candidatePositions,
+  isAcceptableSecret,
+  isAllowedNext,
+  pickSecretLength,
+  pickSecretPath,
+} from '../src/logic/secret';
 import { evaluate } from '../src/logic/expression';
 import type { Grid, Path, Position } from '../src/logic/types';
 import { MOCKUP_GRID, seededRandom } from './helpers';
@@ -46,6 +52,24 @@ describe('pickSecretPath', () => {
     }
   });
 
+  it('respecte les règles du chemin secret (nombres ≤ 2 chiffres, 1 à 4 opérateurs, bonne cible)', () => {
+    for (const length of [3, 5, 7, 9, 11]) {
+      for (let seed = 1; seed <= 5; seed++) {
+        const path = pickSecretPath(MOCKUP_GRID, length, seededRandom(seed));
+        expect(path, `longueur ${length}, graine ${seed}`).not.toBeNull();
+        const expression = expressionOf(MOCKUP_GRID, path!);
+        const body = expression.startsWith('-') ? expression.slice(1) : expression;
+        const operators = body.replace(/[0-9]/g, '').length;
+        expect(operators, expression).toBeGreaterThanOrEqual(1);
+        expect(operators, expression).toBeLessThanOrEqual(4);
+        expect(/[0-9]{3}/.test(expression), expression).toBe(false);
+        const value = evaluate(expression)!;
+        expect(Math.abs(value.num), expression).toBeLessThanOrEqual(100);
+        expect(value.den, expression).toBeLessThanOrEqual(10);
+      }
+    }
+  });
+
   it("renvoie null quand aucun chemin n'est possible", () => {
     const onlyOperators: Grid = [
       ['+', '-', 'X'],
@@ -75,14 +99,25 @@ describe('pickSecretPath (cas difficiles pour un tirage au hasard)', () => {
   });
 
   it('peut commencer par un signe -', () => {
-    // Seul chemin valide de 2 cases : -5.
+    // Seuls chemins valides de 4 cases : -5X3 et -3X5 (= -15).
     const grid: Grid = [
       ['-', '5'],
-      ['+', 'X'],
+      ['X', '3'],
     ];
-    const path = pickSecretPath(grid, 2, seededRandom(1));
-    expect(path).not.toBeNull();
-    expect(expressionOf(grid, path!)).toBe('-5');
+    for (let seed = 1; seed <= 5; seed++) {
+      const path = pickSecretPath(grid, 4, seededRandom(seed));
+      expect(path).not.toBeNull();
+      expect(['-5X3', '-3X5']).toContain(expressionOf(grid, path!));
+    }
+  });
+
+  it('renvoie null quand tous les chemins donnent une cible triviale', () => {
+    // Chemins valides de 3 cases : 2X1, 1X2, 1X1 → 2 ou 1, déjà écrits dans la grille.
+    const grid: Grid = [
+      ['2', '1'],
+      ['X', '1'],
+    ];
+    expect(pickSecretPath(grid, 3, seededRandom(1))).toBeNull();
   });
 
   it('renvoie null quand il y a des chiffres mais aucune expression valide', () => {
@@ -145,16 +180,91 @@ describe('isAllowedNext', () => {
     expect(isAllowedNext(LINE, pathOf('-', '0'), at('5'), 5)).toBe(false);
   });
 
-  it('un 0 à l’intérieur d’un nombre est accepté', () => {
-    expect(isAllowedNext(LINE, pathOf('1', '0'), at('5'), 5)).toBe(true); // 105
-    expect(isAllowedNext(LINE, pathOf('1', '0'), at('0'), 5)).toBe(true); // 100
-    expect(isAllowedNext(LINE, pathOf('5', '0', '0'), at('1'), 5)).toBe(true); // 5001
+  it('un 0 en deuxième chiffre d’un nombre est accepté', () => {
+    expect(isAllowedNext(LINE, pathOf('1'), at('0'), 5)).toBe(true); // 10
+    expect(isAllowedNext(LINE, pathOf('5', '+', '5'), at('0'), 5)).toBe(true); // 5+50
   });
 
   it('5. après « : » : pas de 0', () => {
     expect(isAllowedNext(LINE, pathOf('5', ':'), at('0'), 5)).toBe(false);
     expect(isAllowedNext(LINE, pathOf('5', ':'), at('1'), 5)).toBe(true);
     expect(isAllowedNext(LINE, pathOf('5', 'X'), at('0'), 5)).toBe(true);
+  });
+
+  it('6. pas plus de 2 chiffres par nombre', () => {
+    expect(isAllowedNext(LINE, pathOf('1', '5'), at('0'), 9)).toBe(false); // 150
+    expect(isAllowedNext(LINE, pathOf('1', '5'), at('1'), 9)).toBe(false); // 151
+    expect(isAllowedNext(LINE, pathOf('1', '5'), at('+'), 9)).toBe(true);
+    expect(isAllowedNext(LINE, pathOf('1', '+', '5', '1'), at('5'), 9)).toBe(false); // 1+515
+    expect(isAllowedNext(LINE, pathOf('1', '+', '5'), at('1'), 9)).toBe(true); // 1+51
+    expect(isAllowedNext(LINE, pathOf('-', '1', '5'), at('1'), 9)).toBe(false); // -151
+  });
+
+  it('7. pas plus de 4 opérateurs (le - initial ne compte pas)', () => {
+    // 4 opérateurs déjà utilisés : pas de cinquième.
+    const four = pathOf('1', '+', '1', '-', '1', 'X', '1', ':', '1');
+    expect(isAllowedNext(LINE, four, at('+'), 20)).toBe(false);
+    expect(isAllowedNext(LINE, four, at('-'), 20)).toBe(false);
+    expect(isAllowedNext(LINE, four, at('5'), 20)).toBe(true); // 2e chiffre du dernier nombre
+    // 3 opérateurs : un quatrième est permis.
+    const three = pathOf('1', '+', '1', '-', '1', 'X', '1');
+    expect(isAllowedNext(LINE, three, at(':'), 20)).toBe(true);
+    // Le « - » initial est un signe : ici 3 opérateurs seulement.
+    const signed = pathOf('-', '1', '+', '1', '-', '1', 'X', '1');
+    expect(isAllowedNext(LINE, signed, at(':'), 20)).toBe(true);
+  });
+});
+
+describe('isAcceptableSecret', () => {
+  // Nombres en 1 ou 2 cases : 4, 7, 2, 9, 6, 72, 27, 62, 26, -4, -9.
+  const grid: Grid = [
+    ['4', '+', '7'],
+    ['-', 'X', '2'],
+    ['9', ':', '6'],
+  ];
+  const p = (...cells: [number, number][]): Path => cells.map(([row, col]) => ({ row, col }));
+
+  it('accepte une expression valide, avec opérateur et bonne cible', () => {
+    expect(isAcceptableSecret(grid, p([0, 0], [0, 1], [0, 2]))).toBe(true); // 4+7 = 11
+    expect(isAcceptableSecret(grid, p([0, 0], [1, 1], [2, 0]))).toBe(true); // 4X9 = 36
+    expect(isAcceptableSecret(grid, p([2, 2], [2, 1], [2, 0]))).toBe(true); // 6:9 = 2/3
+    expect(isAcceptableSecret(grid, p([1, 0], [2, 0], [1, 1], [1, 2]))).toBe(true); // -9X2 = -18
+  });
+
+  it('refuse une expression invalide', () => {
+    expect(isAcceptableSecret(grid, p([0, 0], [0, 1]))).toBe(false); // 4+
+  });
+
+  it('refuse une expression sans opérateur (le - initial ne compte pas)', () => {
+    expect(isAcceptableSecret(grid, p([0, 2], [1, 2]))).toBe(false); // 72
+    expect(isAcceptableSecret(grid, p([1, 0], [2, 0]))).toBe(false); // -9
+  });
+
+  it('refuse une cible hors de [-100 ; 100]', () => {
+    expect(isAcceptableSecret(grid, p([2, 0], [1, 1], [0, 2], [1, 2]))).toBe(false); // 9X72 = 648
+  });
+
+  it('refuse une cible triviale', () => {
+    expect(isAcceptableSecret(grid, p([0, 2], [0, 1], [1, 2]))).toBe(false); // 7+2 = 9, déjà dans la grille
+  });
+});
+
+describe('pickSecretLength', () => {
+  function lengths(size: number): Set<number> {
+    const random = seededRandom(size);
+    const result = new Set<number>();
+    for (let i = 0; i < 500; i++) result.add(pickSecretLength(size, random));
+    return result;
+  }
+
+  it('grille 3×3 : toutes les longueurs de 3 à 8, et seulement elles', () => {
+    expect([...lengths(3)].sort((a, b) => a - b)).toEqual([3, 4, 5, 6, 7, 8]);
+  });
+
+  it('grilles 4×4 et 5×5 : toutes les longueurs de 3 à 12, et seulement elles', () => {
+    const expected = Array.from({ length: 10 }, (_, i) => i + 3);
+    expect([...lengths(4)].sort((a, b) => a - b)).toEqual(expected);
+    expect([...lengths(5)].sort((a, b) => a - b)).toEqual(expected);
   });
 });
 

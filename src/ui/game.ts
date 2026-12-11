@@ -1,12 +1,13 @@
 import { generateGrid } from '../logic/grid';
-import { pickSecretPath } from '../logic/secret';
+import { pickSecretLength, pickSecretPath } from '../logic/secret';
 import { canExtendPath, pathToExpression } from '../logic/path';
 import { evaluate, isTargetReached } from '../logic/expression';
 import type { Fraction } from '../logic/fraction';
 import type { Grid, Path, Position } from '../logic/types';
 
 const GRID_SIZE = 5;
-const SECRET_LENGTH = 7;
+/** Proportion de chiffres dans la grille (le reste : opérateurs). */
+const DIGIT_PROPORTION = 0.6;
 const MAX_GRID_ATTEMPTS = 50;
 /** Délai avant d'effacer un chemin raté, en millisecondes. */
 const CLEAR_DELAY_MS = 700;
@@ -24,8 +25,10 @@ interface GameState {
 /** Crée une nouvelle partie : grille aléatoire + nombre cible issu d'un chemin secret. */
 function createGame(): GameState {
   for (let attempt = 0; attempt < MAX_GRID_ATTEMPTS; attempt++) {
-    const grid = generateGrid(GRID_SIZE);
-    const secret = pickSecretPath(grid, SECRET_LENGTH);
+    const length = pickSecretLength(GRID_SIZE);
+    // Un chemin de `length` cases contient au moins ⌈length / 2⌉ chiffres (bug n° 2).
+    const grid = generateGrid(GRID_SIZE, Math.random, DIGIT_PROPORTION, Math.ceil(length / 2));
+    const secret = pickSecretPath(grid, length);
     if (secret === null) continue;
     const target = evaluate(pathToExpression(grid, secret));
     if (target === null) continue;

@@ -3,17 +3,22 @@ import {DIGITS, OPERATORS} from './types';
 
 /**
  * Crée une grille carrée size × size remplie aléatoirement de chiffres et d'opérateurs
- * (voir DIGITS et OPERATORS dans types.ts). La proportion chiffres / opérateurs est à toi de la choisir.
+ * (voir DIGITS et OPERATORS dans types.ts), avec environ `numberProportion` de chiffres.
+ *
+ * La grille contient toujours au moins `minDigits` chiffres (bug n° 2, correction B) :
+ * un chemin secret de `length` cases contient au moins ⌈length / 2⌉ chiffres,
+ * l'appelant passe donc Math.ceil(length / 2).
  *
  * Utilise `random` (et pas Math.random directement) : les tests peuvent ainsi
  * fournir un générateur prévisible.
  */
-export function generateGrid(size: number, random: RandomFn = Math.random, numberProportion=0.6): Grid {
+export function generateGrid(size: number, random: RandomFn = Math.random, numberProportion=0.6, minDigits = 0): Grid {
 
   const cells: Cell[] = [];
 
   //Ajoute numberOfNumbers chiffres tirés au hasard
-  const numberOfNumbers = Math.floor(numberProportion*size*size);
+  // (au moins minDigits, pour qu'un chemin secret de la longueur voulue puisse exister)
+  const numberOfNumbers = Math.max(minDigits, Math.floor(numberProportion*size*size));
 
   for(let i=0; i<numberOfNumbers; ++i) {
     const index = Math.floor(random()*DIGITS.length);

@@ -2,13 +2,43 @@ import type { Grid, Path, Position, RandomFn } from './types';
 import { evaluate } from './expression';
 import { canExtendPath, pathToExpression } from './path';
 import { shuffleFisherYates } from './grid';
+import { isAcceptableTarget } from './target';
+
+/** Longueur minimale du chemin secret : « a op b » avec des nombres d'un chiffre. */
+export const MIN_SECRET_LENGTH = 3;
+
+/**
+ * Longueur maximale du chemin secret. Les règles 6 et 7 de isAllowedNext permettraient
+ * jusqu'à 15 cases (« -12+34-56X78:91 »), mais au-delà de 12 la génération devient lente
+ * (jusqu'à plusieurs secondes) ou échoue souvent. 12 permet encore 4 opérateurs (« 1+23-4X5:6 »).
+ */
+export const MAX_SECRET_LENGTH = 12;
+
+/** Nombre maximal de chiffres d'un nombre du chemin secret (règle 6 de isAllowedNext). */
+export const MAX_NUMBER_DIGITS = 2;
+
+/** Nombre maximal d'opérateurs du chemin secret, sans compter le « - » initial (règle 7). */
+export const MAX_OPERATORS = 4;
+
+/**
+ * Tire au hasard (uniformément) la longueur du chemin secret pour une grille size × size :
+ * un entier entre MIN_SECRET_LENGTH et min(MAX_SECRET_LENGTH, size × size - 1), bornes comprises.
+ * Un chemin ne remplit jamais toute la grille (trop contraint, souvent impossible).
+ * Ex. : 3×3 → entre 3 et 8 ; 4×4 et 5×5 → entre 3 et 12.
+ */
+export function pickSecretLength(size: number, random: RandomFn = Math.random): number {
+  const maxLength = Math.min(MAX_SECRET_LENGTH, size*size - 1);
+  const numberOfChoices = maxLength - MIN_SECRET_LENGTH + 1;
+  return MIN_SECRET_LENGTH + Math.floor(random()*numberOfChoices);
+}
 
 
 
 /** 
  * Choisit au hasard dans la grille un chemin secret de `length` cases tel que :
  * - chaque case est voisine de la précédente et aucune case n'est utilisée deux fois ;
- * - son expression est valide (sa valeur sera le nombre cible : elle peut être négative ou fractionnaire).
+ * - isAcceptableSecret est vrai : expression valide, au moins un opérateur, bonne cible
+ *   (entre -100 et 100, fraction simple, non triviale).
  *
  * Renvoie null s'il n'existe aucun chemin convenable dans la grille.
  * Utilise `random` plutôt que Math.random, comme generateGrid.
@@ -56,7 +86,8 @@ function freeNeighbours(grid:Grid, path:Path): Position[] {
 /** 
  * Retour arrière (backtracking) : complète `path`, modifié sur place, jusqu'à `length` cases.
  *
- * - Si `path` a déjà `length` cases : c'est réussi.
+ * - Si `path` a déjà `length` cases : c'est réussi seulement si isAcceptableSecret(grid, path) ;
+ *   sinon renvoyer false, pour que le retour arrière essaie un autre chemin.
  * - Sinon, récupérer les cases candidates (candidatePositions), les mélanger avec
  *   shuffleFisherYates (import depuis './grid') pour que le chemin soit aléatoire,
  *   puis pour chacune : l'ajouter, appeler extendPath récursivement ;
@@ -65,7 +96,7 @@ function freeNeighbours(grid:Grid, path:Path): Position[] {
  */
 export function extendPath(grid: Grid, path: Path, length: number, random: RandomFn): boolean {
 
-  if(path.length==length) return true;
+  if(path.length==length) return isAcceptableSecret(grid, path);
   const candidates:Position[] = candidatePositions(grid, path, length);
 
   shuffleFisherYates(candidates, random);
@@ -118,6 +149,9 @@ export function candidatePositions(grid: Grid, path: Path, length: number): Posi
  * 4. Après un '0' qui commence un nombre (en première position, ou juste après un opérateur) :
  *    un opérateur, car « 05 » est interdit.
  * 5. Après ':' : pas de '0' (« :0 » donne soit une division par zéro, soit « 05 »).
+ * 6. Pas plus de MAX_NUMBER_DIGITS chiffres consécutifs (« 12 » oui, « 123 » non).
+ * 7. Pas plus de MAX_OPERATORS opérateurs dans le chemin ; le « - » initial est un signe
+ *    et ne compte pas (« -1+2-3X4:5 » en a 4 : autorisé).
  */
 export function isAllowedNext(grid: Grid, path: Path, next: Position, length: number): boolean {
 
@@ -141,9 +175,42 @@ export function isAllowedNext(grid: Grid, path: Path, next: Position, length: nu
  
   if(lastChar===':' && nextChar==='0') return false;
 
+  const chars = path.map(p => grid[p.row][p.col]);
+
+  // Règle 6 : compter les chiffres consécutifs à la fin du chemin
+  if(isDigit(nextChar)) {
+    let digitsInLastNumber = 0;
+    for(let k=chars.length-1; k>=0 && isDigit(chars[k]); --k) ++digitsInLastNumber;
+    if(digitsInLastNumber >= MAX_NUMBER_DIGITS) return false;
+  }
+
+  // Règle 7 : compter les opérateurs déjà utilisés (sans le « - » initial, en position 0)
+  if(!isDigit(nextChar)) {
+    const operators = chars.slice(1).filter(c => !isDigit(c)).length;
+    if(operators >= MAX_OPERATORS) return false;
+  }
+
   return true;
 }
 
-function isDigit(c: string): boolean {
+/**
+ * Vrai si le chemin secret complet `path` convient :
+ * - son expression est valide (evaluate ne renvoie pas null) ;
+ * - elle contient au moins un opérateur, sans compter le « - » initial (« -12 » ne convient pas) ;
+ * - sa valeur est une bonne cible : isAcceptableTarget (de './target').
+ * Ne vérifie ni le voisinage ni les règles de isAllowedNext.
+ */
+export function isAcceptableSecret(grid: Grid, path: Path): boolean {
+  const value = evaluate(pathToExpression(grid, path));
+  if(value===null) return false;
+
+  // Au moins un opérateur, en ignorant la première case (le « - » initial est un signe)
+  const hasOperator = path.slice(1).some(p => !isDigit(grid[p.row][p.col]));
+  if(!hasOperator) return false;
+
+  return isAcceptableTarget(grid, value);
+}
+
+export function isDigit(c: string): boolean {
   return c >= '0' && c <= '9';
 }

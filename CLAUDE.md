@@ -34,6 +34,7 @@ src/
     fraction.ts   #   fractions irréductibles exactes (toutes les valeurs du jeu)
     grid.ts       #   génération de la grille
     secret.ts     #   choix du chemin secret (nombre cible)
+    target.ts     #   critères d'une bonne cible (bornes, fraction simple, non triviale)
   ui/             # Affichage, écrans, styles et gestion du toucher (game.ts, style.css)
   main.ts         # Point d'entrée
 tests/            # Tests Vitest (*.test.ts, principalement sur src/logic)
@@ -65,7 +66,6 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 - Lire PLAN.md avant de commencer une tâche et le mettre à jour à la fin, ainis que les autres sources.
 - Demander confirmation avant les grosses décisions
 - Faire des changements petits et ciblés, sans refactoring non demandé
-- Me laisser écrire le corps des méthodes contenant la logique du jeu elle-même, afin que je m'entraine à l'aspect logique de la programmation
 - PLAN.md est un document mouvant : il contient une structure initiale, mais il ne faut pas hésiter à la modifier selon la direction que prend le projet.
 ### Code
 - Commits au format Conventional Commits (`feat:`, `fix:`, `chore:`)
