@@ -5,6 +5,8 @@
   --selected: #bfe3f2;
   --wrong: #ff7b7b;
   --right: #b5e3a6;
+  --hint-start: #f39c12;
+  --hint-end: #8e44ad;
 
   font-family: system-ui, sans-serif;
   color: var(--text);
@@ -108,7 +110,33 @@ body {
   background: var(--selected);
 }
 
-.new-game {
+/* Indices : contour coloré des cases de départ et d'arrivée de la solution */
+.cell.hint-start {
+  box-shadow: inset 0 0 0 4px var(--hint-start);
+}
+
+.cell.hint-end {
+  box-shadow: inset 0 0 0 4px var(--hint-end);
+}
+
+.hints {
+  margin: -16px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.hints:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.actions button {
   padding: 12px 24px;
   border: 2px solid var(--border);
   border-radius: 8px;
@@ -116,4 +144,9 @@ body {
   color: var(--text);
   font-size: 1rem;
   cursor: pointer;
+}
+
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
-**Date de dernière mise à jour** : 08/12/2026
-**Phase / tâche actuelle** : Phase J — jouabilité (avec le bug n° 2)
+**Date de dernière mise à jour** : 11/12/2026
+**Phase / tâche actuelle** : Phase J — jouabilité (tracé du chemin en traits)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -40,23 +40,24 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
 - [x] `secret.ts` : construction du chemin secret avec règles et retour arrière — `isAllowedNext`, `candidatePositions`, `extendPath`, puis réécriture de `pickSecretPath`
 
 ### Phase J — Amélioration de la jouabilité
-- [ ] Déterminer une proportion judicieuse pour les chiffres et les opérateurs (lié au bug n° 2, voir Phase D)
-- [ ] Déterminer une longueur de chemin secret adéquate
-- [ ] Ajout d'un bouton pour afficher des indices :
-  - [ ] (avant ça, faire en sorte que la longueur soit générée aléatoirement dans un intervalle raisonnable)
-  - [ ] Premier indice = première case de la solution affichée en couleur
-  - [ ] Deuxième indice = dernière case de la solution affichée en couleur
-  - [ ] Troisième indice = longueur de la solution
+- [x] Déterminer une proportion judicieuse pour les chiffres et les opérateurs : 0,6, et au moins ⌈longueur/2⌉ chiffres (bug n° 2)
+- [x] Déterminer une longueur de chemin secret adéquate (voir `Decisions.md`, 11/12/2026) :
+  - [x] nombres de 2 chiffres au plus, 1 à 4 opérateurs (`isAllowedNext`, `isAcceptableSecret`)
+  - [x] cible de numérateur entre -100 et 100, dénominateur ≤ 10, non triviale (`target.ts`)
+- [x] Ajout d'un bouton pour afficher des indices (bouton « Indice (n) » à côté de « Rejouer », textes sous la grille) :
+  - [x] (avant ça, faire en sorte que la longueur soit générée aléatoirement dans un intervalle raisonnable : `pickSecretLength`, 3 à 8 en 3×3, 3 à 12 sinon)
+  - [x] Premier indice = première case de la solution affichée en couleur
+  - [x] Deuxième indice = dernière case de la solution affichée en couleur
+  - [x] Troisième indice = longueur de la solution
+- [ ] Remplacer l'effet des cases colorées par cet autre effet : tracé des traits qui relient les nombres dans le chemin (cf affichage du boggle netflix). Un tracé en ligne droite qui relie les centres des cases convient. Pour l'affichage des indices 1 et 2, colorer les cases au lieu des bordures.
 - [ ] Bouton « Voir la solution » quand le joueur abandonne : animation du chemin secret case par case
-- [ ] Colorer chaque case du chemin tracé par l'utilisateur avec un bleu de plus en plus foncé
-- [ ] Comparer l'effet des cases colorées avec cet autre effet : tracé des traits qui relient les nombres dans le chemin (cf affichage du boggle netflix), choisir quel effet rend mieux.
 
 ### Phase D — Débogage
 - [ ] Résoudre les bugs dans BUGS.md.
   - [x] Bug n° 1 (option D, valeurs en fractions exactes) :
     - [x] `fraction.ts` : `gcd`, `makeFraction`, `fromInteger`, `add`, `subtract`, `multiply`, `divide`, `equals` (tests `fraction.test.ts`)
     - [x] `expression.ts` : adapter `evaluate`, `applyOperator`, `isTargetReached` aux fractions (tests `expression.test.ts`)
-  - [ ] Bug n° 2 (grille 3×3 + chemin de 9 : trop d'opérateurs pour une expression valide) — correction à choisir, à traiter avec la Phase J
+  - [x] Bug n° 2 (grille 3×3 + chemin de 9 : trop d'opérateurs pour une expression valide) — option B (`minDigits` dans `generateGrid`)
 
 ### Phase N — Nettoyage et factorisation du code
 - [ ] Cleaner / factoriser le code pour qu'il soit plus facilement maintenable et modifiable.

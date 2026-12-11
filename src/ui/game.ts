@@ -13,10 +13,16 @@ const MAX_GRID_ATTEMPTS = 50;
 const CLEAR_DELAY_MS = 700;
 /** Part centrale d'une case qui « capte » le doigt : facilite les diagonales. */
 const HITBOX_RATIO = 0.7;
+/** Indices disponibles, dans l'ordre : case de départ, case d'arrivée, longueur de la solution. */
+const MAX_HINTS = 3;
 
 interface GameState {
   grid: Grid;
   target: Fraction;
+  /** Chemin secret qui a servi à créer la cible (base des indices). */
+  secret: Path;
+  /** Nombre d'indices déjà affichés (0 à MAX_HINTS). */
+  hintsShown: number;
   path: Path;
   dragging: boolean;
   won: boolean;
@@ -32,7 +38,7 @@ function createGame(): GameState {
     if (secret === null) continue;
     const target = evaluate(pathToExpression(grid, secret));
     if (target === null) continue;
-    return { grid, target, path: [], dragging: false, won: false };
+    return { grid, target, secret, hintsShown: 0, path: [], dragging: false, won: false };
   }
   throw new Error('Impossible de générer une grille avec un chemin secret.');
 }
@@ -43,12 +49,18 @@ export function mountGame(root: HTMLElement): void {
       <div class="target" aria-label="Nombre à trouver"></div>
       <div class="result" aria-live="polite">?</div>
       <div class="grid"></div>
-      <button class="new-game" type="button">Rejouer</button>
+      <ul class="hints" aria-live="polite"></ul>
+      <div class="actions">
+        <button class="hint" type="button">Indice</button>
+        <button class="new-game" type="button">Rejouer</button>
+      </div>
     </main>
   `;
   const targetEl = root.querySelector<HTMLDivElement>('.target')!;
   const resultEl = root.querySelector<HTMLDivElement>('.result')!;
   const gridEl = root.querySelector<HTMLDivElement>('.grid')!;
+  const hintsEl = root.querySelector<HTMLUListElement>('.hints')!;
+  const hintBtn = root.querySelector<HTMLButtonElement>('.hint')!;
   const newGameBtn = root.querySelector<HTMLButtonElement>('.new-game')!;
 
   let state: GameState;
@@ -62,9 +74,46 @@ export function mountGame(root: HTMLElement): void {
       showError(error);
       return;
     }
+    resultEl.classList.remove('error');
     showValue(targetEl, state.target);
     renderGrid();
     updateDisplay();
+    updateHints();
+  }
+
+  /** Affiche les indices déjà demandés : cases colorées, textes, état du bouton. */
+  function updateHints(): void {
+    const { secret, hintsShown } = state;
+    const start = secret[0];
+    const end = secret[secret.length - 1];
+    for (const cell of gridEl.querySelectorAll<HTMLDivElement>('.cell')) {
+      const pos = { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
+      cell.classList.toggle('hint-start', hintsShown >= 1 && samePosition(start, pos));
+      cell.classList.toggle('hint-end', hintsShown >= 2 && samePosition(end, pos));
+    }
+
+    const texts = [
+      'Départ : case entourée en orange',
+      'Arrivée : case entourée en violet',
+      `Longueur : ${secret.length} cases`,
+    ];
+    hintsEl.replaceChildren(
+      ...texts.slice(0, hintsShown).map((text) => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }),
+    );
+
+    const remaining = MAX_HINTS - hintsShown;
+    hintBtn.disabled = remaining === 0 || state.won;
+    hintBtn.textContent = remaining === 0 ? 'Plus d’indice' : `Indice (${remaining})`;
+  }
+
+  function showNextHint(): void {
+    if (!state || state.won || state.hintsShown >= MAX_HINTS) return;
+    state.hintsShown++;
+    updateHints();
   }
 
   function renderGrid(): void {
@@ -137,6 +186,7 @@ export function mountGame(root: HTMLElement): void {
     const value = evaluate(pathToExpression(state.grid, state.path));
     if (isTargetReached(value, state.target)) {
       state.won = true;
+      updateHints();
       return;
     }
     clearTimer = window.setTimeout(() => {
@@ -168,6 +218,7 @@ export function mountGame(root: HTMLElement): void {
   gridEl.addEventListener('pointerup', stopDrag);
   gridEl.addEventListener('pointercancel', stopDrag);
 
+  hintBtn.addEventListener('click', showNextHint);
   newGameBtn.addEventListener('click', start);
 
   function showError(error: unknown): void {
@@ -176,6 +227,8 @@ export function mountGame(root: HTMLElement): void {
     resultEl.textContent = `Logique du jeu : ${message}`;
     resultEl.classList.add('error');
     gridEl.innerHTML = '';
+    hintsEl.replaceChildren();
+    hintBtn.disabled = true;
     console.error(error);
   }
 
