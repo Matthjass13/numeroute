@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
-**Date de dernière mise à jour** : 11/12/2026
-**Phase / tâche actuelle** : Phase J terminée — prochaine : Phase N (nettoyage et factorisation)
+**Date de dernière mise à jour** : 12/12/2026
+**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 terminée, prochaine : N2
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -45,7 +45,7 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
   - [x] nombres de 2 chiffres au plus, 1 à 4 opérateurs (`isAllowedNext`, `isAcceptableSecret`)
   - [x] cible de numérateur entre -100 et 100, dénominateur ≤ 10, non triviale (`target.ts`)
 - [x] Ajout d'un bouton pour afficher des indices (bouton « Indice (n) » à côté de « Rejouer », textes sous la grille) :
-  - [x] (avant ça, faire en sorte que la longueur soit générée aléatoirement dans un intervalle raisonnable : `pickSecretLength`, 3 à 8 en 3×3, 3 à 12 sinon)
+  - [x] (avant ça, faire en sorte que la longueur soit générée aléatoirement dans un intervalle raisonnable : `pickSecretLength`, 3 à 8 ; d'abord 3 à 12, ramené à 8 le 12/12/2026)
   - [x] Premier indice = première case de la solution affichée en couleur
   - [x] Deuxième indice = dernière case de la solution affichée en couleur
   - [x] Troisième indice = longueur de la solution
@@ -62,7 +62,23 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
   - [x] Bug n° 2 (grille 3×3 + chemin de 9 : trop d'opérateurs pour une expression valide) — option B (`minDigits` dans `generateGrid`)
 
 ### Phase N — Nettoyage et factorisation du code
-- [ ] Cleaner / factoriser le code pour qu'il soit plus facilement maintenable et modifiable.
+But : faciliter l'ajout d'opérateurs, de cases spéciales, de niveaux de difficulté, de contraintes
+sur le chemin secret et d'indices. Chaque étape ne change pas le comportement du jeu (tests au vert).
+- [x] N1. Fonctions de base sur la grille (`path.ts` : `samePosition`, `isInside`, `cellAt`, `allPositions`, `neighbours` ;
+  `types.ts` : `isDigit`, `isOperator`), doublons supprimés dans `secret.ts`, `target.ts`, `game.ts` ; `todo.ts` supprimé
+- [ ] N2. Configuration : `logic/config.ts` (`GameConfig` + `DEFAULT_CONFIG`) regroupant tous les réglages
+  (taille, proportion de chiffres, opérateurs, longueurs, limites de la cible) ; `generateGrid` reçoit un objet d'options
+- [ ] N3. Création de partie dans la logique : `createGame` → `logic/puzzle.ts` (`createPuzzle(config, random)`), testée
+- [ ] N4. Règles du chemin secret : `isAllowedNext` et `isAcceptableSecret` découpées en listes de règles nommées
+- [ ] N5. Opérateurs : `tokenize` + table des opérateurs (priorité, calcul) ; `evaluate` garde sa signature
+  (le vrai parseur pour parenthèses / factorielle / puissance viendra avec la Phase F)
+- [ ] N6. UI et état de la partie :
+  - [ ] état de la partie (chemin du joueur, retour arrière, victoire / abandon, indices) dans la logique, testé
+  - [ ] `ui/trace.ts` (tracé SVG), `ui/format.ts` (`showValue`, `formatExpression`)
+  - [ ] indices décrits par une liste (texte + cases mises en évidence) : ajouter / retirer un indice = une entrée
+- [ ] N7. Mise à jour des docs (PLAN, Decisions, architecture de CLAUDE.md)
+- [ ] Après N6 : nouvel indice « rectangle » — croix rouge sur les cases en dehors du plus petit rectangle
+  contenant le chemin secret
 
 ### Phase E — Autres écrans
 - [ ] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans

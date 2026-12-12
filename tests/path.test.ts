@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { areAdjacent, canExtendPath, pathToExpression } from '../src/logic/path';
+import {
+  allPositions,
+  areAdjacent,
+  canExtendPath,
+  cellAt,
+  isInside,
+  neighbours,
+  pathToExpression,
+  samePosition,
+} from '../src/logic/path';
+import { isDigit, isOperator } from '../src/logic/types';
 import { MOCKUP_GRID } from './helpers';
 
 describe('areAdjacent', () => {
@@ -56,5 +66,70 @@ describe('pathToExpression', () => {
 
   it('renvoie une chaîne vide pour un chemin vide', () => {
     expect(pathToExpression(MOCKUP_GRID, [])).toBe('');
+  });
+});
+
+describe('samePosition', () => {
+  it('compare ligne et colonne', () => {
+    expect(samePosition({ row: 1, col: 2 }, { row: 1, col: 2 })).toBe(true);
+    expect(samePosition({ row: 1, col: 2 }, { row: 2, col: 1 })).toBe(false);
+  });
+});
+
+describe('isInside', () => {
+  it('accepte les cases de la grille, coins compris', () => {
+    expect(isInside(MOCKUP_GRID, { row: 0, col: 0 })).toBe(true);
+    expect(isInside(MOCKUP_GRID, { row: 4, col: 4 })).toBe(true);
+  });
+
+  it('refuse les cases en dehors', () => {
+    expect(isInside(MOCKUP_GRID, { row: -1, col: 0 })).toBe(false);
+    expect(isInside(MOCKUP_GRID, { row: 0, col: 5 })).toBe(false);
+    expect(isInside(MOCKUP_GRID, { row: 5, col: 0 })).toBe(false);
+  });
+});
+
+describe('cellAt', () => {
+  it('renvoie le contenu de la case (grid[ligne][colonne])', () => {
+    expect(cellAt(MOCKUP_GRID, { row: 1, col: 1 })).toBe('9');
+    expect(cellAt(MOCKUP_GRID, { row: 0, col: 2 })).toBe('X');
+  });
+});
+
+describe('allPositions', () => {
+  it('renvoie toutes les cases, ligne par ligne', () => {
+    const positions = allPositions(MOCKUP_GRID);
+    expect(positions).toHaveLength(25);
+    expect(positions[0]).toEqual({ row: 0, col: 0 });
+    expect(positions[1]).toEqual({ row: 0, col: 1 });
+    expect(positions[24]).toEqual({ row: 4, col: 4 });
+  });
+});
+
+describe('neighbours', () => {
+  it('renvoie les 8 voisines d’une case centrale', () => {
+    const result = neighbours(MOCKUP_GRID, { row: 2, col: 2 });
+    expect(result).toHaveLength(8);
+    expect(result).not.toContainEqual({ row: 2, col: 2 });
+  });
+
+  it('ne renvoie que les voisines dans la grille pour un coin ou un bord', () => {
+    expect(neighbours(MOCKUP_GRID, { row: 0, col: 0 })).toHaveLength(3);
+    expect(neighbours(MOCKUP_GRID, { row: 4, col: 2 })).toHaveLength(5);
+  });
+});
+
+describe('isDigit / isOperator', () => {
+  it('reconnaît les chiffres', () => {
+    expect(isDigit('0')).toBe(true);
+    expect(isDigit('9')).toBe(true);
+    expect(isDigit('+')).toBe(false);
+    expect(isDigit('12')).toBe(false);
+  });
+
+  it('reconnaît les opérateurs', () => {
+    for (const op of ['+', '-', 'X', ':']) expect(isOperator(op)).toBe(true);
+    expect(isOperator('5')).toBe(false);
+    expect(isOperator('x')).toBe(false);
   });
 });

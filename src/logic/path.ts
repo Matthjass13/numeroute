@@ -1,13 +1,52 @@
-import type { Grid, Path, Position } from './types';
+import type { Cell, Grid, Path, Position } from './types';
+
+/*
+ * Fonctions de base sur la grille et les chemins.
+ * Tout le reste du code passe par elles pour lire une case ou trouver ses voisines :
+ * pour changer la forme de la grille (murs, cases hexagonales…), c'est ici qu'il faut agir.
+ */
+
+/** Vrai si a et b désignent la même case. */
+export function samePosition(a: Position, b: Position): boolean {
+  return a.row === b.row && a.col === b.col;
+}
+
+/** Vrai si `pos` est dans la grille. */
+export function isInside(grid: Grid, pos: Position): boolean {
+  return pos.row >= 0 && pos.row < grid.length && pos.col >= 0 && pos.col < grid[pos.row].length;
+}
+
+/** Contenu de la case `pos` (qui doit être dans la grille). */
+export function cellAt(grid: Grid, pos: Position): Cell {
+  return grid[pos.row][pos.col];
+}
+
+/** Toutes les positions de la grille, ligne par ligne. */
+export function allPositions(grid: Grid): Position[] {
+  const positions: Position[] = [];
+  grid.forEach((line, row) => line.forEach((_, col) => positions.push({ row, col })));
+  return positions;
+}
 
 /**
  * Vrai si les cases a et b sont voisines : 8 directions, diagonales comprises.
  * Une case n'est pas voisine d'elle-même.
  */
 export function areAdjacent(a: Position, b: Position): boolean {
-  if(a.col==b.col && a.row==b.row) 
-    return false;
-  return(Math.abs(a.col-b.col)<=1 && Math.abs(a.row-b.row)<=1);
+  if (samePosition(a, b)) return false;
+  return Math.abs(a.col - b.col) <= 1 && Math.abs(a.row - b.row) <= 1;
+}
+
+/** Cases voisines de `pos` (areAdjacent) qui sont dans la grille. */
+export function neighbours(grid: Grid, pos: Position): Position[] {
+  const result: Position[] = [];
+  for (let row = pos.row - 1; row <= pos.row + 1; row++) {
+    for (let col = pos.col - 1; col <= pos.col + 1; col++) {
+      const candidate = { row, col };
+      if (isInside(grid, candidate) && areAdjacent(pos, candidate)) result.push(candidate);
+    }
+  }
+  return result;
 }
 
 /**
@@ -17,10 +56,9 @@ export function areAdjacent(a: Position, b: Position): boolean {
  * (Les bornes de la grille ne sont pas vérifiées ici.)
  */
 export function canExtendPath(path: Path, next: Position): boolean {
-  if(path.length==0) return true;
-  if(path.some(p => p.row === next.row && p.col === next.col)) return false;
-  const last = path[path.length-1];
-  return areAdjacent(last, next);
+  if (path.length === 0) return true;
+  if (path.some((p) => samePosition(p, next))) return false;
+  return areAdjacent(path[path.length - 1], next);
 }
 
 /**
@@ -28,5 +66,5 @@ export function canExtendPath(path: Path, next: Position): boolean {
  * Ex. : le chemin 9 → X → 4 → + → 3 → 0 donne "9X4+30". Chemin vide → "".
  */
 export function pathToExpression(grid: Grid, path: Path): string {
-  return path.map(p => grid[p.row][p.col]).join("");
+  return path.map((p) => cellAt(grid, p)).join('');
 }

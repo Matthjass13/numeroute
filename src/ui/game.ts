@@ -1,6 +1,6 @@
 import { generateGrid } from '../logic/grid';
 import { pickSecretLength, pickSecretPath } from '../logic/secret';
-import { canExtendPath, pathToExpression } from '../logic/path';
+import { canExtendPath, pathToExpression, samePosition } from '../logic/path';
 import { evaluate, isTargetReached } from '../logic/expression';
 import type { Fraction } from '../logic/fraction';
 import type { Grid, Path, Position } from '../logic/types';
@@ -201,15 +201,13 @@ export function mountGame(root: HTMLElement): void {
     return { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
   }
 
-  function samePosition(a: Position | undefined, b: Position): boolean {
-    return a !== undefined && a.row === b.row && a.col === b.col;
-  }
-
   /** Ajoute la case au chemin, ou revient en arrière si c'est l'avant-dernière case. */
   function visit(pos: Position): void {
     const path = state.path;
-    if (samePosition(path.at(-1), pos)) return;
-    if (samePosition(path.at(-2), pos)) {
+    const last = path.at(-1);
+    const beforeLast = path.at(-2);
+    if (last && samePosition(last, pos)) return;
+    if (beforeLast && samePosition(beforeLast, pos)) {
       path.pop();
     } else if (canExtendPath(path, pos)) {
       path.push(pos);

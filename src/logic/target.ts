@@ -1,6 +1,7 @@
 import type { Grid } from './types';
 import { equals, type Fraction } from './fraction';
 import { evaluate } from './expression';
+import { allPositions, cellAt, neighbours } from './path';
 
 /**
  * Le numérateur de la cible doit être compris entre -TARGET_LIMIT et TARGET_LIMIT (bornes comprises).
@@ -22,26 +23,17 @@ export const MAX_TARGET_DENOMINATOR = 10;
  * avec chacune de ses voisines (evaluate de './expression', equals de './fraction').
  */
 export function isTrivialTarget(grid: Grid, target: Fraction): boolean {
-  for(let i=0; i<grid.length; ++i) {
-    for(let j=0; j<grid.length;++j) {
-      const value = evaluate(grid[i][j]);   
-      if (value !== null && equals(value, target)) {
-        return true;
-      }
+  const reaches = (expression: string) => {
+    const value = evaluate(expression);
+    return value !== null && equals(value, target);
+  };
 
-      // Expressions de deux cases : la case (i, j) suivie d'une de ses voisines (i2, j2)
-      for(let i2=i-1; i2<=i+1; ++i2) {
-        for(let j2=j-1; j2<=j+1; ++j2) {
-          const isSelf = i2===i && j2===j;
-          const isInside = i2>=0 && j2>=0 && i2<grid.length && j2<grid.length;
-          if(isSelf || !isInside) continue;
-
-          const value2 = evaluate(grid[i][j] + grid[i2][j2]);
-          if (value2 !== null && equals(value2, target)) {
-            return true;
-          }
-        }
-      }
+  for (const pos of allPositions(grid)) {
+    const first = cellAt(grid, pos);
+    if (reaches(first)) return true;
+    // Expressions de deux cases : la case pos suivie d'une de ses voisines
+    for (const next of neighbours(grid, pos)) {
+      if (reaches(first + cellAt(grid, next))) return true;
     }
   }
   return false;
