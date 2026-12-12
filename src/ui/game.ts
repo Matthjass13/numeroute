@@ -15,6 +15,8 @@ const CLEAR_DELAY_MS = 700;
 const HITBOX_RATIO = 0.7;
 /** Indices disponibles, dans l'ordre : case de départ, case d'arrivée, longueur de la solution. */
 const MAX_HINTS = 3;
+/** Délai entre deux cases de l'animation de la solution, en millisecondes. */
+const REVEAL_STEP_MS = 350;
 
 interface GameState {
   grid: Grid;
@@ -26,6 +28,8 @@ interface GameState {
   path: Path;
   dragging: boolean;
   won: boolean;
+  /** Le joueur a abandonné et demandé la solution (la partie est finie, sans victoire). */
+  revealed: boolean;
 }
 
 /** Crée une nouvelle partie : grille aléatoire + nombre cible issu d'un chemin secret. */
@@ -38,7 +42,7 @@ function createGame(): GameState {
     if (secret === null) continue;
     const target = evaluate(pathToExpression(grid, secret));
     if (target === null) continue;
-    return { grid, target, secret, hintsShown: 0, path: [], dragging: false, won: false };
+    return { grid, target, secret, hintsShown: 0, path: [], dragging: false, won: false, revealed: false };
   }
   throw new Error('Impossible de générer une grille avec un chemin secret.');
 }
@@ -52,6 +56,7 @@ export function mountGame(root: HTMLElement): void {
       <ul class="hints" aria-live="polite"></ul>
       <div class="actions">
         <button class="hint" type="button">Indice</button>
+        <button class="reveal" type="button">Solution</button>
         <button class="new-game" type="button">Rejouer</button>
       </div>
     </main>
@@ -61,14 +66,22 @@ export function mountGame(root: HTMLElement): void {
   const gridEl = root.querySelector<HTMLDivElement>('.grid')!;
   const hintsEl = root.querySelector<HTMLUListElement>('.hints')!;
   const hintBtn = root.querySelector<HTMLButtonElement>('.hint')!;
+  const revealBtn = root.querySelector<HTMLButtonElement>('.reveal')!;
   const newGameBtn = root.querySelector<HTMLButtonElement>('.new-game')!;
   const trace = createTrace();
 
   let state: GameState;
   let clearTimer: number | undefined;
+  let revealTimer: number | undefined;
+
+  /** Partie terminée : gagnée, ou solution demandée. On ne peut plus tracer. */
+  function isOver(): boolean {
+    return state.won || state.revealed;
+  }
 
   function start(): void {
     window.clearTimeout(clearTimer);
+    window.clearInterval(revealTimer);
     try {
       state = createGame();
     } catch (error) {
@@ -97,9 +110,13 @@ export function mountGame(root: HTMLElement): void {
       'Départ : case orange',
       'Arrivée : case violette',
       `Longueur : ${secret.length} cases`,
-    ];
+    ].slice(0, hintsShown);
+    // Fin de l'animation de la solution : l'expression complète, en toutes lettres
+    if (state.revealed && state.path.length === secret.length) {
+      texts.push(`Solution : ${formatExpression(pathToExpression(state.grid, secret))}`);
+    }
     hintsEl.replaceChildren(
-      ...texts.slice(0, hintsShown).map((text) => {
+      ...texts.map((text) => {
         const item = document.createElement('li');
         item.textContent = text;
         return item;
@@ -107,14 +124,34 @@ export function mountGame(root: HTMLElement): void {
     );
 
     const remaining = MAX_HINTS - hintsShown;
-    hintBtn.disabled = remaining === 0 || state.won;
+    hintBtn.disabled = remaining === 0 || isOver();
     hintBtn.textContent = remaining === 0 ? 'Plus d’indice' : `Indice (${remaining})`;
+    revealBtn.disabled = isOver();
   }
 
   function showNextHint(): void {
-    if (!state || state.won || state.hintsShown >= MAX_HINTS) return;
+    if (!state || isOver() || state.hintsShown >= MAX_HINTS) return;
     state.hintsShown++;
     updateHints();
+  }
+
+  /** Abandon : efface le tracé du joueur puis dessine le chemin secret case par case. */
+  function revealSolution(): void {
+    if (!state || isOver()) return;
+    window.clearTimeout(clearTimer);
+    state.revealed = true;
+    state.dragging = false;
+    state.path = [];
+    updateDisplay();
+    updateHints();
+    revealTimer = window.setInterval(() => {
+      state.path.push(state.secret[state.path.length]);
+      updateDisplay();
+      if (state.path.length === state.secret.length) {
+        window.clearInterval(revealTimer);
+        updateHints();
+      }
+    }, REVEAL_STEP_MS);
   }
 
   function renderGrid(): void {
@@ -197,7 +234,7 @@ export function mountGame(root: HTMLElement): void {
   }
 
   gridEl.addEventListener('pointerdown', (event) => {
-    if (!state || state.won) return;
+    if (!state || isOver()) return;
     const pos = cellAt(event.clientX, event.clientY);
     if (!pos) return;
     window.clearTimeout(clearTimer);
@@ -220,6 +257,7 @@ export function mountGame(root: HTMLElement): void {
   gridEl.addEventListener('pointercancel', stopDrag);
 
   hintBtn.addEventListener('click', showNextHint);
+  revealBtn.addEventListener('click', revealSolution);
   newGameBtn.addEventListener('click', start);
 
   function showError(error: unknown): void {
@@ -230,10 +268,16 @@ export function mountGame(root: HTMLElement): void {
     gridEl.innerHTML = '';
     hintsEl.replaceChildren();
     hintBtn.disabled = true;
+    revealBtn.disabled = true;
     console.error(error);
   }
 
   start();
+}
+
+/** Ajoute des espaces autour des opérateurs : « 4X9-2 » → « 4 X 9 - 2 » (le signe initial reste collé). */
+function formatExpression(expression: string): string {
+  return expression.replace(/(?<=[0-9])([-+X:])/g, ' $1 ');
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

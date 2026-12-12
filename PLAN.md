@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 11/12/2026
-**Phase / tâche actuelle** : Phase J — jouabilité (bouton « Voir la solution »)
+**Phase / tâche actuelle** : Phase J terminée — prochaine : Phase N (nettoyage et factorisation)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -39,7 +39,7 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
 - [x] `expression.ts` : accepter un signe `-` en tête d'expression (`evaluate`)
 - [x] `secret.ts` : construction du chemin secret avec règles et retour arrière — `isAllowedNext`, `candidatePositions`, `extendPath`, puis réécriture de `pickSecretPath`
 
-### Phase J — Amélioration de la jouabilité
+### Phase J — Amélioration de la jouabilité ✅
 - [x] Déterminer une proportion judicieuse pour les chiffres et les opérateurs : 0,6, et au moins ⌈longueur/2⌉ chiffres (bug n° 2)
 - [x] Déterminer une longueur de chemin secret adéquate (voir `Decisions.md`, 11/12/2026) :
   - [x] nombres de 2 chiffres au plus, 1 à 4 opérateurs (`isAllowedNext`, `isAcceptableSecret`)
@@ -51,7 +51,8 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
   - [x] Troisième indice = longueur de la solution
 - [x] Remplacer l'effet des cases colorées par cet autre effet : tracé des traits qui relient les nombres dans le chemin (cf affichage du boggle netflix). Un tracé en ligne droite qui relie les centres des cases convient. Pour l'affichage des indices 1 et 2, colorer les cases au lieu des bordures.
   (calque SVG posé sur la grille, `drawTrace` dans `game.ts` : réutilisable pour animer la solution ; trait vert quand la cible est atteinte)
-- [ ] Bouton « Voir la solution » quand le joueur abandonne : animation du chemin secret case par case
+- [x] Bouton « Voir la solution » quand le joueur abandonne : animation du chemin secret case par case
+  (bouton « Solution » ; une case toutes les 350 ms, puis l'expression écrite sous la grille ; partie terminée, indices désactivés)
 
 ### Phase D — Débogage
 - [ ] Résoudre les bugs dans BUGS.md.
