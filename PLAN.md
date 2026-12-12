@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 12/12/2026
-**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 à N6 terminées, prochaine : N7 (docs), puis l'indice « rectangle »
+**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 à N7 terminées, prochaine : l'indice « rectangle »
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -80,7 +80,7 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
     `showNextHint`, `giveUp`, `revealNextCell`…, statut `playing` / `won` / `revealed`)
   - [x] `ui/trace.ts` (tracé SVG), `ui/format.ts` (`showValue`, `formatExpression`) ; `ui/game.ts` ne garde que DOM, toucher et minuteurs
   - [x] indices décrits par une liste `HINTS` (`logic/hints.ts` : texte + cases marquées) : ajouter / retirer un indice = une entrée
-- [ ] N7. Mise à jour des docs (PLAN, Decisions, architecture de CLAUDE.md)
+- [x] N7. Mise à jour des docs (PLAN, Decisions, architecture et « Où modifier quoi » dans CLAUDE.md)
 - [ ] Après N6 : nouvel indice « rectangle » — croix rouge sur les cases en dehors du plus petit rectangle
   contenant le chemin secret
 
@@ -95,20 +95,22 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   - débutant : seulement + et -, cibles entières positives ;
   - intermédiaire : + - X :, cibles entières ;
   - avancé : nombres négatifs et fractions.
-  (un niveau = un `GameConfig`, voir `src/logic/config.ts`)
+  (un niveau = un `GameConfig`, voir `src/logic/config.ts` ; « cibles entières / positives » demandera
+  de nouveaux réglages dans `TargetConfig`, vérifiés par `isAcceptableTarget`)
 
 ### Phase F — Autres fonctionnalités
 - [ ] Implémentation d'autres opérateurs que les 4 opérateurs usuels
+  (`OPERATORS` + `OPERATOR_TABLE` ; un vrai analyseur pour parenthèses, factorielle, puissance)
   - [ ] Parenthèses
   - [ ] Factorielle (à limiter aux petits nombres)
   - [ ] Puissance (penser à plafonner l'exposant)
   - [ ] Pourcentage (50+10% = 50.1)
   - [ ] Valeur absolue
   - [ ] Inconnues x et y (pour entrainer le calcul littéral, à faire probablement dans un mode à part)
-- [ ] Ajout de cases spéciales :
+- [ ] Ajout de cases spéciales (type `Cell`, fonctions de `path.ts`) :
   - [ ] Mur : des cases à remplir en noir : pas utilisables.
     Permettrait simplement de varier les affichage : on pourrait ainsi avoir des grilles trouées comme aux mots croisés
-- [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées
+- [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`)
 - [ ] Ajout d'un chronomètre ou d'un minuteur
 - [ ] Ajout de gestion du score : chaque case utilisée rapporte un point
   - [ ] Bonus : chemin utilisant les 4 opérateurs, chemin plus long que la solution secrète…
@@ -119,7 +121,7 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 - [ ] Mode « Tetris » : quand le joueur trouve une solution, les cases sélectionnées disparaissent.
   Les cases au dessus tombent et le joueur doit trouver la prochaine valeur dans le tableau partiel.
 - [ ] Défi du jour : même grille pour tout le monde chaque jour (générateur aléatoire initialisé avec la date,
-  comme `seededRandom`), résultat partageable façon Wordle (« Numéroute #12 — trouvé en 1 min 20 »)
+  comme `seededRandom`, passé à `createPuzzle`), résultat partageable façon Wordle (« Numéroute #12 — trouvé en 1 min 20 »)
 - [ ] Mode « Toutes les solutions » : trouver un maximum d'expressions différentes égales à la cible
   en temps limité (plus proche du Boggle ; se combine avec le score)
 

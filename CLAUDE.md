@@ -27,17 +27,23 @@ Le jeu doit également facilement être testable par moi sur ordinateur.
 
 ```
 src/
-  logic/          # Logique du jeu en TypeScript pur — corps des fonctions écrits par moi
+  logic/          # Logique du jeu en TypeScript pur, sans DOM (testée dans tests/)
     types.ts      #   types partagés (Grid, Position, Path…), isDigit / isOperator
     config.ts     #   réglages d'une partie (GameConfig, DEFAULT_CONFIG) : base des niveaux de difficulté
     path.ts       #   accès à la grille (cellAt, neighbours…), voisinage et chemins
-    expression.ts #   évaluation des expressions
+    expression.ts #   évaluation des expressions (tokenize, OPERATOR_TABLE)
     fraction.ts   #   fractions irréductibles exactes (toutes les valeurs du jeu)
     grid.ts       #   génération de la grille
-    secret.ts     #   choix du chemin secret (nombre cible)
+    secret.ts     #   choix du chemin secret : règles NEXT_RULES et SECRET_CHECKS, backtracking
     target.ts     #   critères d'une bonne cible (bornes, fraction simple, non triviale)
     puzzle.ts     #   création d'une énigme (grille + chemin secret + cible) selon un GameConfig
-  ui/             # Affichage, écrans, styles et gestion du toucher (game.ts, style.css)
+    game.ts       #   état d'une partie et actions du joueur (tracer, gagner, indice, abandon)
+    hints.ts      #   liste des indices HINTS (texte + cases marquées)
+  ui/             # Affichage, écrans, styles et gestion du toucher
+    game.ts       #   écran de jeu : DOM, toucher / souris, minuteurs (appelle logic/game.ts)
+    trace.ts      #   tracé SVG du chemin
+    format.ts     #   affichage des valeurs (fractions) et des expressions
+    style.css
   main.ts         # Point d'entrée
 tests/            # Tests Vitest (*.test.ts, principalement sur src/logic)
 index.html
@@ -73,5 +79,17 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 - Commits au format Conventional Commits (`feat:`, `fix:`, `chore:`)
 - Je crée moi-même les nouvelles branches au fur et à mesure.
 - Tout push sur `main` déclenche le déploiement sur GitHub Pages (https://matthjass13.github.io/numeroute/)
+
+## Où modifier quoi
+- **Réglage, niveau de difficulté** : `GameConfig` dans `src/logic/config.ts` (un niveau = un `GameConfig`).
+- **Opérateur binaire** : `OPERATORS` (`types.ts`) + une entrée dans `OPERATOR_TABLE` (`expression.ts`).
+  Parenthèses, factorielle, puissance : remplacer `evaluateTokens` par un vrai analyseur.
+- **Contrainte sur le chemin secret** : une fonction dans `NEXT_RULES` (case par case) ou `SECRET_CHECKS`
+  (chemin complet), dans `secret.ts`.
+- **Indice** : une entrée dans `HINTS` (`hints.ts`) ; une nouvelle marque de case = un `CellMark` + la classe CSS `hint-<marque>`.
+- **Forme de la grille, cases spéciales** (murs, hexagones) : passer par `path.ts` (`cellAt`, `isInside`, `neighbours`,
+  `allPositions`), seul endroit qui sait comment la grille est faite ; le type `Cell` est dans `types.ts`.
+- **Mode de jeu, score** : actions du joueur dans `logic/game.ts` ; `createPuzzle(config, random)` pour une énigme
+  reproductible (même graine → même énigme).
 
 ## Points d'attention connus
