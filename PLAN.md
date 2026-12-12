@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 12/12/2026
-**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 à N4 terminées, prochaine : N5
+**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 à N5 terminées, prochaine : N6
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -72,7 +72,8 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 - [x] N3. Création de partie dans la logique : `createGame` → `logic/puzzle.ts` (`createPuzzle(config, random)` → `Puzzle` : grille, cible, chemin secret), testée
 - [x] N4. Règles du chemin secret : `isAllowedNext` et `isAcceptableSecret` découpées en listes de règles nommées
   (`NEXT_RULES`, `SECRET_CHECKS` dans `secret.ts`) : ajouter une contrainte = écrire une fonction et l'ajouter à la liste
-- [ ] N5. Opérateurs : `tokenize` + table des opérateurs (priorité, calcul) ; `evaluate` garde sa signature
+- [x] N5. Opérateurs : `tokenize` + table des opérateurs `OPERATOR_TABLE` (priorité, calcul) ; `evaluate` garde sa signature ;
+  `formatExpression` (UI) utilise `isOperator`
   (le vrai parseur pour parenthèses / factorielle / puissance viendra avec la Phase F)
 - [ ] N6. UI et état de la partie :
   - [ ] état de la partie (chemin du joueur, retour arrière, victoire / abandon, indices) dans la logique, testé

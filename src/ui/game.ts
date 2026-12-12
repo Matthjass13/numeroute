@@ -2,7 +2,7 @@ import { createPuzzle, type Puzzle } from '../logic/puzzle';
 import { canExtendPath, pathToExpression, samePosition } from '../logic/path';
 import { evaluate, isTargetReached } from '../logic/expression';
 import type { Fraction } from '../logic/fraction';
-import type { Path, Position } from '../logic/types';
+import { isOperator, type Path, type Position } from '../logic/types';
 
 /** Délai avant d'effacer un chemin raté, en millisecondes. */
 const CLEAR_DELAY_MS = 700;
@@ -257,7 +257,7 @@ export function mountGame(root: HTMLElement): void {
 
 /** Ajoute des espaces autour des opérateurs : « 4X9-2 » → « 4 X 9 - 2 » (le signe initial reste collé). */
 function formatExpression(expression: string): string {
-  return expression.replace(/(?<=[0-9])([-+X:])/g, ' $1 ');
+  return [...expression].map((c, i) => (i > 0 && isOperator(c) ? ` ${c} ` : c)).join('');
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { evaluate, isTargetReached } from '../src/logic/expression';
+import { OPERATOR_TABLE, evaluate, isTargetReached, tokenize } from '../src/logic/expression';
+import { OPERATORS } from '../src/logic/types';
 import type { Fraction } from '../src/logic/fraction';
 
 /** Raccourci pour écrire les fractions attendues : f(7, 2) = { num: 7, den: 2 }. */
@@ -115,5 +116,64 @@ describe('isTargetReached', () => {
     expect(isTargetReached(evaluate('0X8'), evaluate('3:756')!)).toBe(false);
     expect(isTargetReached(f(33, 100), f(1, 3))).toBe(false);
     expect(isTargetReached(evaluate('2:6'), evaluate('1:3')!)).toBe(true);
+  });
+});
+
+describe('tokenize', () => {
+  it('découpe en nombres et opérateurs', () => {
+    expect(tokenize('9X4+30')).toEqual([
+      { kind: 'number', value: 9 },
+      { kind: 'operator', operator: 'X' },
+      { kind: 'number', value: 4 },
+      { kind: 'operator', operator: '+' },
+      { kind: 'number', value: 30 },
+    ]);
+    expect(tokenize('-7')).toEqual([
+      { kind: 'operator', operator: '-' },
+      { kind: 'number', value: 7 },
+    ]);
+  });
+
+  it("renvoie une liste vide pour l'expression vide", () => {
+    expect(tokenize('')).toEqual([]);
+  });
+
+  it("ne vérifie pas l'ordre des morceaux", () => {
+    expect(tokenize('3++')).toHaveLength(3);
+  });
+
+  it('accepte 0 seul ou en fin de nombre, refuse un nombre commençant par 0', () => {
+    expect(tokenize('0+10')).toEqual([
+      { kind: 'number', value: 0 },
+      { kind: 'operator', operator: '+' },
+      { kind: 'number', value: 10 },
+    ]);
+    expect(tokenize('05')).toBeNull();
+    expect(tokenize('1+05')).toBeNull();
+  });
+
+  it('refuse un caractère inconnu', () => {
+    expect(tokenize('3x4')).toBeNull(); // x minuscule
+    expect(tokenize('3 + 4')).toBeNull();
+    expect(tokenize('(3)')).toBeNull();
+  });
+});
+
+describe('OPERATOR_TABLE', () => {
+  it('décrit chaque opérateur de OPERATORS', () => {
+    for (const operator of OPERATORS) expect(OPERATOR_TABLE[operator]).toBeDefined();
+  });
+
+  it('calcule chaque opérateur', () => {
+    expect(OPERATOR_TABLE['+'].apply(f(1, 2), f(1, 3))).toEqual(f(5, 6));
+    expect(OPERATOR_TABLE['-'].apply(f(1, 2), f(1, 3))).toEqual(f(1, 6));
+    expect(OPERATOR_TABLE.X.apply(f(1, 2), f(2, 3))).toEqual(f(1, 3));
+    expect(OPERATOR_TABLE[':'].apply(f(1, 2), f(1, 4))).toEqual(f(2, 1));
+    expect(OPERATOR_TABLE[':'].apply(f(1, 2), f(0, 1))).toBeNull();
+  });
+
+  it('X et : passent avant + et -', () => {
+    expect(OPERATOR_TABLE.X.precedence).toBeGreaterThan(OPERATOR_TABLE['+'].precedence);
+    expect(OPERATOR_TABLE[':'].precedence).toBeGreaterThan(OPERATOR_TABLE['-'].precedence);
   });
 });
