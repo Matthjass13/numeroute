@@ -36,6 +36,7 @@ src/
     grid.ts       #   génération de la grille
     secret.ts     #   choix du chemin secret (nombre cible)
     target.ts     #   critères d'une bonne cible (bornes, fraction simple, non triviale)
+    puzzle.ts     #   création d'une énigme (grille + chemin secret + cible) selon un GameConfig
   ui/             # Affichage, écrans, styles et gestion du toucher (game.ts, style.css)
   main.ts         # Point d'entrée
 tests/            # Tests Vitest (*.test.ts, principalement sur src/logic)

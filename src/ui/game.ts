@@ -1,12 +1,9 @@
-import { generateGrid } from '../logic/grid';
-import { pickSecretLength, pickSecretPath } from '../logic/secret';
+import { createPuzzle, type Puzzle } from '../logic/puzzle';
 import { canExtendPath, pathToExpression, samePosition } from '../logic/path';
 import { evaluate, isTargetReached } from '../logic/expression';
 import type { Fraction } from '../logic/fraction';
-import type { Grid, Path, Position } from '../logic/types';
-import { DEFAULT_CONFIG } from '../logic/config';
+import type { Path, Position } from '../logic/types';
 
-const MAX_GRID_ATTEMPTS = 50;
 /** Délai avant d'effacer un chemin raté, en millisecondes. */
 const CLEAR_DELAY_MS = 700;
 /** Part centrale d'une case qui « capte » le doigt : facilite les diagonales. */
@@ -16,11 +13,8 @@ const MAX_HINTS = 3;
 /** Délai entre deux cases de l'animation de la solution, en millisecondes. */
 const REVEAL_STEP_MS = 350;
 
-interface GameState {
-  grid: Grid;
-  target: Fraction;
-  /** Chemin secret qui a servi à créer la cible (base des indices). */
-  secret: Path;
+/** Partie en cours : l'énigme (grille, cible, chemin secret) et ce que le joueur en a fait. */
+interface GameState extends Puzzle {
   /** Nombre d'indices déjà affichés (0 à MAX_HINTS). */
   hintsShown: number;
   path: Path;
@@ -30,20 +24,9 @@ interface GameState {
   revealed: boolean;
 }
 
-/** Crée une nouvelle partie : grille aléatoire + nombre cible issu d'un chemin secret. */
+/** Crée une nouvelle partie : une énigme (createPuzzle, réglages par défaut), pas encore jouée. */
 function createGame(): GameState {
-  for (let attempt = 0; attempt < MAX_GRID_ATTEMPTS; attempt++) {
-    const config = DEFAULT_CONFIG;
-    const length = pickSecretLength(config.grid.size, Math.random, config);
-    // Un chemin de `length` cases contient au moins ⌈length / 2⌉ chiffres (bug n° 2).
-    const grid = generateGrid({ ...config.grid, minDigits: Math.ceil(length / 2) });
-    const secret = pickSecretPath(grid, length, Math.random, config);
-    if (secret === null) continue;
-    const target = evaluate(pathToExpression(grid, secret));
-    if (target === null) continue;
-    return { grid, target, secret, hintsShown: 0, path: [], dragging: false, won: false, revealed: false };
-  }
-  throw new Error('Impossible de générer une grille avec un chemin secret.');
+  return { ...createPuzzle(), hintsShown: 0, path: [], dragging: false, won: false, revealed: false };
 }
 
 export function mountGame(root: HTMLElement): void {

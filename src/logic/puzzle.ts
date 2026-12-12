@@ -1,0 +1,45 @@
+import type { Grid, Path, RandomFn } from './types';
+import type { Fraction } from './fraction';
+import { DEFAULT_CONFIG, type GameConfig } from './config';
+import { generateGrid } from './grid';
+import { pickSecretLength, pickSecretPath } from './secret';
+import { evaluate } from './expression';
+import { pathToExpression } from './path';
+
+/** Une énigme : la grille, le nombre à trouver et le chemin secret qui a servi à le créer. */
+export interface Puzzle {
+  grid: Grid;
+  target: Fraction;
+  /** Chemin secret dont la valeur est `target` (base des indices et de la solution). */
+  secret: Path;
+}
+
+/** Nombre de grilles essayées par createPuzzle avant d'abandonner. */
+export const MAX_GRID_ATTEMPTS = 50;
+
+/**
+ * Crée une énigme selon les réglages `config` :
+ * tire une longueur de chemin secret, génère une grille, puis y cherche un chemin secret
+ * de cette longueur ; recommence avec une nouvelle grille (et une nouvelle longueur)
+ * s'il n'y en a pas, au plus `maxAttempts` fois.
+ *
+ * Utilise `random` pour tous les tirages : même graine → même énigme (défi du jour, tests).
+ * Lève une erreur si aucune grille ne convient (réglages impossibles à satisfaire).
+ */
+export function createPuzzle(
+  config: GameConfig = DEFAULT_CONFIG,
+  random: RandomFn = Math.random,
+  maxAttempts: number = MAX_GRID_ATTEMPTS,
+): Puzzle {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const length = pickSecretLength(config.grid.size, random, config);
+    // Un chemin de `length` cases contient au moins ⌈length / 2⌉ chiffres (bug n° 2).
+    const grid = generateGrid({ ...config.grid, random, minDigits: Math.ceil(length / 2) });
+    const secret = pickSecretPath(grid, length, random, config);
+    if (secret === null) continue;
+    const target = evaluate(pathToExpression(grid, secret));
+    if (target === null) continue;
+    return { grid, target, secret };
+  }
+  throw new Error('Impossible de générer une grille avec un chemin secret.');
+}
