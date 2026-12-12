@@ -28,8 +28,9 @@ Le jeu doit également facilement être testable par moi sur ordinateur.
 ```
 src/
   logic/          # Logique du jeu en TypeScript pur — corps des fonctions écrits par moi
-    types.ts      #   types partagés (Grid, Position, Path…)
-    path.ts       #   voisinage et chemins
+    types.ts      #   types partagés (Grid, Position, Path…), isDigit / isOperator
+    config.ts     #   réglages d'une partie (GameConfig, DEFAULT_CONFIG) : base des niveaux de difficulté
+    path.ts       #   accès à la grille (cellAt, neighbours…), voisinage et chemins
     expression.ts #   évaluation des expressions
     fraction.ts   #   fractions irréductibles exactes (toutes les valeurs du jeu)
     grid.ts       #   génération de la grille

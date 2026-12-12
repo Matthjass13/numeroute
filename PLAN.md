@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 12/12/2026
-**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 terminée, prochaine : N2
+**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 et N2 terminées, prochaine : N3
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -66,8 +66,9 @@ But : faciliter l'ajout d'opérateurs, de cases spéciales, de niveaux de diffic
 sur le chemin secret et d'indices. Chaque étape ne change pas le comportement du jeu (tests au vert).
 - [x] N1. Fonctions de base sur la grille (`path.ts` : `samePosition`, `isInside`, `cellAt`, `allPositions`, `neighbours` ;
   `types.ts` : `isDigit`, `isOperator`), doublons supprimés dans `secret.ts`, `target.ts`, `game.ts` ; `todo.ts` supprimé
-- [ ] N2. Configuration : `logic/config.ts` (`GameConfig` + `DEFAULT_CONFIG`) regroupant tous les réglages
-  (taille, proportion de chiffres, opérateurs, longueurs, limites de la cible) ; `generateGrid` reçoit un objet d'options
+- [x] N2. Configuration : `logic/config.ts` (`GameConfig` = `grid` + `secret` + `target`, et `DEFAULT_CONFIG`) regroupant tous les réglages
+  (taille, proportion de chiffres, opérateurs de la grille, longueurs, limites de la cible) ; `generateGrid` reçoit un objet d'options ;
+  les fonctions de `secret.ts` et `isAcceptableTarget` reçoivent `config` en dernier paramètre (facultatif)
 - [ ] N3. Création de partie dans la logique : `createGame` → `logic/puzzle.ts` (`createPuzzle(config, random)`), testée
 - [ ] N4. Règles du chemin secret : `isAllowedNext` et `isAcceptableSecret` découpées en listes de règles nommées
 - [ ] N5. Opérateurs : `tokenize` + table des opérateurs (priorité, calcul) ; `evaluate` garde sa signature
@@ -91,7 +92,7 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   - débutant : seulement + et -, cibles entières positives ;
   - intermédiaire : + - X :, cibles entières ;
   - avancé : nombres négatifs et fractions.
-  (réglages de `generateGrid` et `isAllowedNext`)
+  (un niveau = un `GameConfig`, voir `src/logic/config.ts`)
 
 ### Phase F — Autres fonctionnalités
 - [ ] Implémentation d'autres opérateurs que les 4 opérateurs usuels

@@ -1,9 +1,19 @@
 import type { Grid, RandomFn, Cell} from './types';
-import {DIGITS, OPERATORS} from './types';
+import {DIGITS} from './types';
+import { DEFAULT_CONFIG, type GridConfig } from './config';
+
+/** Options de generateGrid : les réglages de GridConfig (par défaut ceux de DEFAULT_CONFIG), et plus. */
+export interface GridOptions extends Partial<GridConfig> {
+  /** Générateur aléatoire (Math.random par défaut). */
+  random?: RandomFn;
+  /** Nombre minimal de chiffres dans la grille (0 par défaut). */
+  minDigits?: number;
+}
 
 /**
- * Crée une grille carrée size × size remplie aléatoirement de chiffres et d'opérateurs
- * (voir DIGITS et OPERATORS dans types.ts), avec environ `numberProportion` de chiffres.
+ * Crée une grille carrée size × size remplie aléatoirement de chiffres (DIGITS) et d'opérateurs
+ * (`operators`, tous ceux de OPERATORS par défaut), avec environ `digitProportion` de chiffres.
+ * Ex. : generateGrid({ size: 3, digitProportion: 0.5 }).
  *
  * La grille contient toujours au moins `minDigits` chiffres (bug n° 2, correction B) :
  * un chemin secret de `length` cases contient au moins ⌈length / 2⌉ chiffres,
@@ -12,13 +22,15 @@ import {DIGITS, OPERATORS} from './types';
  * Utilise `random` (et pas Math.random directement) : les tests peuvent ainsi
  * fournir un générateur prévisible.
  */
-export function generateGrid(size: number, random: RandomFn = Math.random, numberProportion=0.6, minDigits = 0): Grid {
+export function generateGrid(options: GridOptions = {}): Grid {
+  const { size, digitProportion, operators } = { ...DEFAULT_CONFIG.grid, ...options };
+  const { random = Math.random, minDigits = 0 } = options;
 
   const cells: Cell[] = [];
 
   //Ajoute numberOfNumbers chiffres tirés au hasard
   // (au moins minDigits, pour qu'un chemin secret de la longueur voulue puisse exister)
-  const numberOfNumbers = Math.max(minDigits, Math.floor(numberProportion*size*size));
+  const numberOfNumbers = Math.max(minDigits, Math.floor(digitProportion*size*size));
 
   for(let i=0; i<numberOfNumbers; ++i) {
     const index = Math.floor(random()*DIGITS.length);
@@ -27,8 +39,8 @@ export function generateGrid(size: number, random: RandomFn = Math.random, numbe
 
   // Compléte avec des opérateurs jusqu'à size*size cases
   for(let i=numberOfNumbers; i<size*size; ++i) {
-    const index = Math.floor(random()*OPERATORS.length);
-    cells.push(OPERATORS[index]);
+    const index = Math.floor(random()*operators.length);
+    cells.push(operators[index]);
   }
 
   shuffleFisherYates(cells, random);

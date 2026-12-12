@@ -7,6 +7,7 @@ import {
   pickSecretPath,
 } from '../src/logic/secret';
 import { evaluate } from '../src/logic/expression';
+import { DEFAULT_CONFIG, type GameConfig } from '../src/logic/config';
 import type { Grid, Path, Position } from '../src/logic/types';
 import { MOCKUP_GRID, seededRandom } from './helpers';
 
@@ -311,5 +312,42 @@ describe('candidatePositions', () => {
         { row: 1, col: 2 }, // 2
       ]),
     );
+  });
+});
+
+describe('réglages du chemin secret (config.secret)', () => {
+  const withSecret = (secret: Partial<GameConfig['secret']>): GameConfig => ({
+    ...DEFAULT_CONFIG,
+    secret: { ...DEFAULT_CONFIG.secret, ...secret },
+  });
+
+  it('pickSecretLength respecte minLength et maxLength', () => {
+    const config = withSecret({ minLength: 4, maxLength: 6 });
+    const random = seededRandom(7);
+    const result = new Set<number>();
+    for (let i = 0; i < 300; i++) result.add(pickSecretLength(5, random, config));
+    expect([...result].sort((a, b) => a - b)).toEqual([4, 5, 6]);
+  });
+
+  it('isAllowedNext respecte maxNumberDigits', () => {
+    const config = withSecret({ maxNumberDigits: 1 });
+    expect(isAllowedNext(LINE, pathOf('1'), at('5'), 9, config)).toBe(false); // 15
+    expect(isAllowedNext(LINE, pathOf('1'), at('+'), 9, config)).toBe(true);
+  });
+
+  it('isAllowedNext respecte maxOperators', () => {
+    const config = withSecret({ maxOperators: 1 });
+    expect(isAllowedNext(LINE, pathOf('1', '+', '5'), at('X'), 9, config)).toBe(false);
+    expect(isAllowedNext(LINE, pathOf('-', '1'), at('+'), 9, config)).toBe(true); // le « - » initial ne compte pas
+  });
+
+  it('pickSecretPath respecte les réglages', () => {
+    const config = withSecret({ maxOperators: 1 });
+    for (let seed = 1; seed <= 10; seed++) {
+      const path = pickSecretPath(MOCKUP_GRID, 5, seededRandom(seed), config);
+      expect(path).not.toBeNull();
+      const operators = path!.slice(1).filter((p) => !/[0-9]/.test(MOCKUP_GRID[p.row][p.col]));
+      expect(operators).toHaveLength(1);
+    }
   });
 });

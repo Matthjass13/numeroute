@@ -2,15 +2,7 @@ import type { Grid } from './types';
 import { equals, type Fraction } from './fraction';
 import { evaluate } from './expression';
 import { allPositions, cellAt, neighbours } from './path';
-
-/**
- * Le numérateur de la cible doit être compris entre -TARGET_LIMIT et TARGET_LIMIT (bornes comprises).
- * Pour un entier, c'est la cible elle-même ; pour une fraction, ça évite les « 273/8 ».
- */
-export const TARGET_LIMIT = 100;
-
-/** Une cible fractionnaire doit avoir un dénominateur ≤ MAX_TARGET_DENOMINATOR (« fraction pas trop compliquée »). */
-export const MAX_TARGET_DENOMINATOR = 10;
+import { DEFAULT_CONFIG, type TargetConfig } from './config';
 
 /**
  * Vrai si `target` peut être obtenue avec un chemin de 1 ou 2 cases de la grille :
@@ -40,13 +32,13 @@ export function isTrivialTarget(grid: Grid, target: Fraction): boolean {
 }
 
 /**
- * Vrai si `target` est une bonne cible pour la grille :
- * - -TARGET_LIMIT ≤ numérateur ≤ TARGET_LIMIT (donc aussi -100 ≤ target ≤ 100) ;
- * - dénominateur ≤ MAX_TARGET_DENOMINATOR (les entiers ont den = 1) ;
+ * Vrai si `target` est une bonne cible pour la grille (réglages : `config`, voir TargetConfig) :
+ * - -limit ≤ numérateur ≤ limit (par défaut -100 ≤ numérateur ≤ 100, donc aussi -100 ≤ target ≤ 100) ;
+ * - dénominateur ≤ maxDenominator (par défaut 10 ; les entiers ont den = 1) ;
  * - pas triviale (isTrivialTarget).
  */
-export function isAcceptableTarget(grid: Grid, target: Fraction): boolean {
-  if(Math.abs(target.num) > TARGET_LIMIT) return false;
-  if(target.den > MAX_TARGET_DENOMINATOR) return false;
+export function isAcceptableTarget(grid: Grid, target: Fraction, config: TargetConfig = DEFAULT_CONFIG.target): boolean {
+  if(Math.abs(target.num) > config.limit) return false;
+  if(target.den > config.maxDenominator) return false;
   return !isTrivialTarget(grid, target);
 }

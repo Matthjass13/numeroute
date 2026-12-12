@@ -4,34 +4,25 @@ import { evaluate } from './expression';
 import { allPositions, canExtendPath, cellAt, neighbours, pathToExpression } from './path';
 import { shuffleFisherYates } from './grid';
 import { isAcceptableTarget } from './target';
+import { DEFAULT_CONFIG, type GameConfig } from './config';
 
-/** Longueur minimale du chemin secret : « a op b » avec des nombres d'un chiffre. */
-export const MIN_SECRET_LENGTH = 3;
-
-/**
- * Longueur maximale du chemin secret. Les règles 6 et 7 de isAllowedNext permettraient
- * jusqu'à 15 cases (« -12+34-56X78:91 »), mais un chemin plus long que 8 cases est
- * trop difficile à retrouver pour le joueur.
- * Avec 8 cases, il y a au plus 3 opérateurs (« -1+2-3X4 ») : MAX_OPERATORS n'est pas atteint.
+/*
+ * Toutes les fonctions de ce fichier reçoivent en dernier paramètre les réglages de la partie
+ * (`config`, DEFAULT_CONFIG par défaut) : config.secret pour la forme du chemin,
+ * config.target pour la cible.
  */
-export const MAX_SECRET_LENGTH = 8;
-
-/** Nombre maximal de chiffres d'un nombre du chemin secret (règle 6 de isAllowedNext). */
-export const MAX_NUMBER_DIGITS = 2;
-
-/** Nombre maximal d'opérateurs du chemin secret, sans compter le « - » initial (règle 7). */
-export const MAX_OPERATORS = 4;
 
 /**
  * Tire au hasard (uniformément) la longueur du chemin secret pour une grille size × size :
- * un entier entre MIN_SECRET_LENGTH et min(MAX_SECRET_LENGTH, size × size - 1), bornes comprises.
+ * un entier entre config.secret.minLength et min(config.secret.maxLength, size × size - 1), bornes comprises.
  * Un chemin ne remplit jamais toute la grille (trop contraint, souvent impossible).
- * Ex. : 3×3, 4×4 et 5×5 → entre 3 et 8.
+ * Ex. (réglages par défaut : 3 à 8) : 3×3, 4×4 et 5×5 → entre 3 et 8.
  */
-export function pickSecretLength(size: number, random: RandomFn = Math.random): number {
-  const maxLength = Math.min(MAX_SECRET_LENGTH, size*size - 1);
-  const numberOfChoices = maxLength - MIN_SECRET_LENGTH + 1;
-  return MIN_SECRET_LENGTH + Math.floor(random()*numberOfChoices);
+export function pickSecretLength(size: number, random: RandomFn = Math.random, config: GameConfig = DEFAULT_CONFIG): number {
+  const { minLength } = config.secret;
+  const maxLength = Math.min(config.secret.maxLength, size*size - 1);
+  const numberOfChoices = maxLength - minLength + 1;
+  return minLength + Math.floor(random()*numberOfChoices);
 }
 
 
@@ -40,7 +31,7 @@ export function pickSecretLength(size: number, random: RandomFn = Math.random): 
  * Choisit au hasard dans la grille un chemin secret de `length` cases tel que :
  * - chaque case est voisine de la précédente et aucune case n'est utilisée deux fois ;
  * - isAcceptableSecret est vrai : expression valide, au moins un opérateur, bonne cible
- *   (entre -100 et 100, fraction simple, non triviale).
+ *   (par défaut : entre -100 et 100, fraction simple, non triviale).
  *
  * Renvoie null s'il n'existe aucun chemin convenable dans la grille.
  * Utilise `random` plutôt que Math.random, comme generateGrid.
@@ -49,11 +40,11 @@ export function pickSecretLength(size: number, random: RandomFn = Math.random): 
  * partir d'un chemin vide et appeler extendPath ; si extendPath réussit, vérifier
  * par sécurité que evaluate(...) n'est pas null, puis renvoyer le chemin.
  */
-export function pickSecretPath(grid: Grid, length: number, random: RandomFn = Math.random): Path | null {
+export function pickSecretPath(grid: Grid, length: number, random: RandomFn = Math.random, config: GameConfig = DEFAULT_CONFIG): Path | null {
 
   const path:Path = [];
 
-  if(!extendPath(grid, path, length, random)) return null;
+  if(!extendPath(grid, path, length, random, config)) return null;
 
   if(evaluate(pathToExpression(grid, path))===null) return null;
 
@@ -73,17 +64,17 @@ export function pickSecretPath(grid: Grid, length: number, random: RandomFn = Ma
  *   si ça réussit, renvoyer true ; sinon la retirer (path.pop()) et essayer la suivante.
  * - Si aucune candidate ne marche : renvoyer false (`path` est alors revenu à son état de départ).
  */
-export function extendPath(grid: Grid, path: Path, length: number, random: RandomFn): boolean {
+export function extendPath(grid: Grid, path: Path, length: number, random: RandomFn, config: GameConfig = DEFAULT_CONFIG): boolean {
 
-  if(path.length===length) return isAcceptableSecret(grid, path);
-  const candidates:Position[] = candidatePositions(grid, path, length);
+  if(path.length===length) return isAcceptableSecret(grid, path, config);
+  const candidates:Position[] = candidatePositions(grid, path, length, config);
 
   shuffleFisherYates(candidates, random);
 
 
   for(const position of candidates) {
     path.push(position);
-    if(extendPath(grid, path, length, random)) return true;
+    if(extendPath(grid, path, length, random, config)) return true;
     path.pop();
   }
 
@@ -97,13 +88,13 @@ export function extendPath(grid: Grid, path: Path, length: number, random: Rando
  * - sinon : les voisines de la dernière case pas encore utilisées (neighbours, canExtendPath) ;
  * en ne gardant que celles qui respectent isAllowedNext.
  */
-export function candidatePositions(grid: Grid, path: Path, length: number): Position[] {
+export function candidatePositions(grid: Grid, path: Path, length: number, config: GameConfig = DEFAULT_CONFIG): Position[] {
 
   const positions = path.length === 0
     ? allPositions(grid)
     : neighbours(grid, path[path.length - 1]).filter(p => canExtendPath(path, p));
 
-  return positions.filter(p => isAllowedNext(grid, path, p, length));
+  return positions.filter(p => isAllowedNext(grid, path, p, length, config));
 
 }
 
@@ -120,11 +111,11 @@ export function candidatePositions(grid: Grid, path: Path, length: number): Posi
  * 4. Après un '0' qui commence un nombre (en première position, ou juste après un opérateur) :
  *    un opérateur, car « 05 » est interdit.
  * 5. Après ':' : pas de '0' (« :0 » donne soit une division par zéro, soit « 05 »).
- * 6. Pas plus de MAX_NUMBER_DIGITS chiffres consécutifs (« 12 » oui, « 123 » non).
- * 7. Pas plus de MAX_OPERATORS opérateurs dans le chemin ; le « - » initial est un signe
- *    et ne compte pas (« -1+2-3X4:5 » en a 4 : autorisé).
+ * 6. Pas plus de config.secret.maxNumberDigits chiffres consécutifs (par défaut 2 : « 12 » oui, « 123 » non).
+ * 7. Pas plus de config.secret.maxOperators opérateurs dans le chemin ; le « - » initial est un signe
+ *    et ne compte pas (avec 4 : « -1+2-3X4:5 » en a 4, autorisé).
  */
-export function isAllowedNext(grid: Grid, path: Path, next: Position, length: number): boolean {
+export function isAllowedNext(grid: Grid, path: Path, next: Position, length: number, config: GameConfig = DEFAULT_CONFIG): boolean {
 
   const nextChar = cellAt(grid, next);
 
@@ -152,13 +143,13 @@ export function isAllowedNext(grid: Grid, path: Path, next: Position, length: nu
   if(isDigit(nextChar)) {
     let digitsInLastNumber = 0;
     for(let k=chars.length-1; k>=0 && isDigit(chars[k]); --k) ++digitsInLastNumber;
-    if(digitsInLastNumber >= MAX_NUMBER_DIGITS) return false;
+    if(digitsInLastNumber >= config.secret.maxNumberDigits) return false;
   }
 
   // Règle 7 : compter les opérateurs déjà utilisés (sans le « - » initial, en position 0)
   if(!isDigit(nextChar)) {
     const operators = chars.slice(1).filter(c => !isDigit(c)).length;
-    if(operators >= MAX_OPERATORS) return false;
+    if(operators >= config.secret.maxOperators) return false;
   }
 
   return true;
@@ -168,10 +159,10 @@ export function isAllowedNext(grid: Grid, path: Path, next: Position, length: nu
  * Vrai si le chemin secret complet `path` convient :
  * - son expression est valide (evaluate ne renvoie pas null) ;
  * - elle contient au moins un opérateur, sans compter le « - » initial (« -12 » ne convient pas) ;
- * - sa valeur est une bonne cible : isAcceptableTarget (de './target').
+ * - sa valeur est une bonne cible : isAcceptableTarget (de './target'), avec config.target.
  * Ne vérifie ni le voisinage ni les règles de isAllowedNext.
  */
-export function isAcceptableSecret(grid: Grid, path: Path): boolean {
+export function isAcceptableSecret(grid: Grid, path: Path, config: GameConfig = DEFAULT_CONFIG): boolean {
   const value = evaluate(pathToExpression(grid, path));
   if(value===null) return false;
 
@@ -179,5 +170,5 @@ export function isAcceptableSecret(grid: Grid, path: Path): boolean {
   const hasOperator = path.slice(1).some(p => !isDigit(cellAt(grid, p)));
   if(!hasOperator) return false;
 
-  return isAcceptableTarget(grid, value);
+  return isAcceptableTarget(grid, value, config.target);
 }

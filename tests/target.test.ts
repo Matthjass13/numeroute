@@ -81,3 +81,13 @@ describe('isAcceptableTarget', () => {
     expect(isAcceptableTarget(GRID, f(-5))).toBe(false);
   });
 });
+
+describe('réglages de la cible (config.target)', () => {
+  it('isAcceptableTarget respecte limit et maxDenominator', () => {
+    const config = { limit: 20, maxDenominator: 2 };
+    expect(isAcceptableTarget(GRID, f(20), config)).toBe(true);
+    expect(isAcceptableTarget(GRID, f(21), config)).toBe(false);
+    expect(isAcceptableTarget(GRID, f(7, 2), config)).toBe(true);
+    expect(isAcceptableTarget(GRID, f(7, 3), config)).toBe(false);
+  });
+});

@@ -1,0 +1,56 @@
+import { OPERATORS, type Operator } from './types';
+
+/*
+ * Réglages d'une partie, regroupés au même endroit.
+ * Un niveau de difficulté (Phase E) sera simplement un autre GameConfig.
+ */
+
+/** Composition de la grille (generateGrid). */
+export interface GridConfig {
+  /** Nombre de lignes et de colonnes. */
+  readonly size: number;
+  /** Proportion de chiffres dans la grille (le reste : opérateurs). */
+  readonly digitProportion: number;
+  /** Opérateurs pouvant apparaître dans la grille (sous-ensemble de OPERATORS). */
+  readonly operators: readonly Operator[];
+}
+
+/** Forme du chemin secret (pickSecretLength, isAllowedNext). */
+export interface SecretConfig {
+  /** Longueur minimale : « a op b » avec des nombres d'un chiffre. */
+  readonly minLength: number;
+  /**
+   * Longueur maximale. Les règles de isAllowedNext permettraient jusqu'à 15 cases
+   * (« -12+34-56X78:91 »), mais au-delà de 8 le chemin est trop dur à retrouver pour le joueur.
+   * Avec 8 cases, il y a au plus 3 opérateurs (« -1+2-3X4 ») : maxOperators = 4 n'est pas atteint.
+   */
+  readonly maxLength: number;
+  /** Nombre maximal de chiffres d'un nombre (règle 6 de isAllowedNext : « 12 » oui, « 123 » non). */
+  readonly maxNumberDigits: number;
+  /** Nombre maximal d'opérateurs, sans compter le « - » initial (règle 7 de isAllowedNext). */
+  readonly maxOperators: number;
+}
+
+/** Critères d'une bonne cible (isAcceptableTarget). */
+export interface TargetConfig {
+  /**
+   * Le numérateur de la cible doit être compris entre -limit et limit (bornes comprises).
+   * Pour un entier, c'est la cible elle-même ; pour une fraction, ça évite les « 273/8 ».
+   */
+  readonly limit: number;
+  /** Dénominateur maximal d'une cible fractionnaire (« fraction pas trop compliquée »). */
+  readonly maxDenominator: number;
+}
+
+export interface GameConfig {
+  readonly grid: GridConfig;
+  readonly secret: SecretConfig;
+  readonly target: TargetConfig;
+}
+
+/** Réglages actuels du jeu (voir Decisions.md, 11/12/2026 et 12/12/2026). */
+export const DEFAULT_CONFIG: GameConfig = {
+  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS },
+  secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4 },
+  target: { limit: 100, maxDenominator: 10 },
+};
