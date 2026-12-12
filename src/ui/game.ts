@@ -1,33 +1,38 @@
-import { createPuzzle, type Puzzle } from '../logic/puzzle';
-import { canExtendPath, pathToExpression, samePosition } from '../logic/path';
-import { evaluate, isTargetReached } from '../logic/expression';
-import type { Fraction } from '../logic/fraction';
-import { isOperator, type Path, type Position } from '../logic/types';
+import { createPuzzle } from '../logic/puzzle';
+import {
+  clearPath,
+  finishPath,
+  giveUp,
+  hintsLeft,
+  isOnTarget,
+  isOver,
+  isSolutionShown,
+  newGame,
+  pathValue,
+  revealNextCell,
+  showNextHint,
+  startPath,
+  visitCell,
+  type GameState,
+} from '../logic/game';
+import { hintTexts, marksAt } from '../logic/hints';
+import { pathToExpression } from '../logic/path';
+import type { Position } from '../logic/types';
+import { createTrace, drawTrace } from './trace';
+import { formatExpression, showValue } from './format';
+
+/*
+ * Écran de jeu : affichage, toucher / souris et minuteurs.
+ * Les règles et l'état de la partie sont dans '../logic/game' : ici, on appelle ses fonctions
+ * puis on redessine (updateDisplay pour le tracé et le résultat, updateHints pour le reste).
+ */
 
 /** Délai avant d'effacer un chemin raté, en millisecondes. */
 const CLEAR_DELAY_MS = 700;
 /** Part centrale d'une case qui « capte » le doigt : facilite les diagonales. */
 const HITBOX_RATIO = 0.7;
-/** Indices disponibles, dans l'ordre : case de départ, case d'arrivée, longueur de la solution. */
-const MAX_HINTS = 3;
 /** Délai entre deux cases de l'animation de la solution, en millisecondes. */
 const REVEAL_STEP_MS = 350;
-
-/** Partie en cours : l'énigme (grille, cible, chemin secret) et ce que le joueur en a fait. */
-interface GameState extends Puzzle {
-  /** Nombre d'indices déjà affichés (0 à MAX_HINTS). */
-  hintsShown: number;
-  path: Path;
-  dragging: boolean;
-  won: boolean;
-  /** Le joueur a abandonné et demandé la solution (la partie est finie, sans victoire). */
-  revealed: boolean;
-}
-
-/** Crée une nouvelle partie : une énigme (createPuzzle, réglages par défaut), pas encore jouée. */
-function createGame(): GameState {
-  return { ...createPuzzle(), hintsShown: 0, path: [], dragging: false, won: false, revealed: false };
-}
 
 export function mountGame(root: HTMLElement): void {
   root.innerHTML = `
@@ -52,50 +57,43 @@ export function mountGame(root: HTMLElement): void {
   const newGameBtn = root.querySelector<HTMLButtonElement>('.new-game')!;
   const trace = createTrace();
 
-  let state: GameState;
+  /** Partie en cours ; undefined si sa création a échoué (erreur affichée). */
+  let state: GameState | undefined;
+  /** Vrai pendant un tracé (doigt posé / bouton de souris enfoncé). */
+  let dragging = false;
   let clearTimer: number | undefined;
   let revealTimer: number | undefined;
-
-  /** Partie terminée : gagnée, ou solution demandée. On ne peut plus tracer. */
-  function isOver(): boolean {
-    return state.won || state.revealed;
-  }
 
   function start(): void {
     window.clearTimeout(clearTimer);
     window.clearInterval(revealTimer);
+    dragging = false;
     try {
-      state = createGame();
+      state = newGame(createPuzzle());
     } catch (error) {
+      state = undefined;
       showError(error);
       return;
     }
     resultEl.classList.remove('error');
     showValue(targetEl, state.target);
-    renderGrid();
-    updateDisplay();
-    updateHints();
+    renderGrid(state);
+    updateDisplay(state);
+    updateHints(state);
   }
 
-  /** Affiche les indices déjà demandés : cases colorées, textes, état du bouton. */
-  function updateHints(): void {
-    const { secret, hintsShown } = state;
-    const start = secret[0];
-    const end = secret[secret.length - 1];
+  /** Affiche les indices déjà donnés (cases marquées, textes) et l'état des boutons. */
+  function updateHints(game: GameState): void {
     for (const cell of gridEl.querySelectorAll<HTMLDivElement>('.cell')) {
       const pos = { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
-      cell.classList.toggle('hint-start', hintsShown >= 1 && samePosition(start, pos));
-      cell.classList.toggle('hint-end', hintsShown >= 2 && samePosition(end, pos));
+      const marks = marksAt(game, game.hintsShown, pos);
+      cell.className = ['cell', ...marks.map((mark) => `hint-${mark}`)].join(' ');
     }
 
-    const texts = [
-      'Départ : case orange',
-      'Arrivée : case violette',
-      `Longueur : ${secret.length} cases`,
-    ].slice(0, hintsShown);
+    const texts = hintTexts(game, game.hintsShown);
     // Fin de l'animation de la solution : l'expression complète, en toutes lettres
-    if (state.revealed && state.path.length === secret.length) {
-      texts.push(`Solution : ${formatExpression(pathToExpression(state.grid, secret))}`);
+    if (isSolutionShown(game)) {
+      texts.push(`Solution : ${formatExpression(pathToExpression(game.grid, game.secret))}`);
     }
     hintsEl.replaceChildren(
       ...texts.map((text) => {
@@ -105,41 +103,34 @@ export function mountGame(root: HTMLElement): void {
       }),
     );
 
-    const remaining = MAX_HINTS - hintsShown;
-    hintBtn.disabled = remaining === 0 || isOver();
+    const remaining = hintsLeft(game);
+    hintBtn.disabled = remaining === 0 || isOver(game);
     hintBtn.textContent = remaining === 0 ? 'Plus d’indice' : `Indice (${remaining})`;
-    revealBtn.disabled = isOver();
-  }
-
-  function showNextHint(): void {
-    if (!state || isOver() || state.hintsShown >= MAX_HINTS) return;
-    state.hintsShown++;
-    updateHints();
+    revealBtn.disabled = isOver(game);
   }
 
   /** Abandon : efface le tracé du joueur puis dessine le chemin secret case par case. */
   function revealSolution(): void {
-    if (!state || isOver()) return;
+    if (!state || !giveUp(state)) return;
+    const game = state;
     window.clearTimeout(clearTimer);
-    state.revealed = true;
-    state.dragging = false;
-    state.path = [];
-    updateDisplay();
-    updateHints();
+    dragging = false;
+    updateDisplay(game);
+    updateHints(game);
     revealTimer = window.setInterval(() => {
-      state.path.push(state.secret[state.path.length]);
-      updateDisplay();
-      if (state.path.length === state.secret.length) {
+      revealNextCell(game);
+      updateDisplay(game);
+      if (isSolutionShown(game)) {
         window.clearInterval(revealTimer);
-        updateHints();
+        updateHints(game);
       }
     }, REVEAL_STEP_MS);
   }
 
-  function renderGrid(): void {
+  function renderGrid(game: GameState): void {
     gridEl.innerHTML = '';
-    gridEl.style.setProperty('--size', String(state.grid.length));
-    state.grid.forEach((row, r) => {
+    gridEl.style.setProperty('--size', String(game.grid.length));
+    game.grid.forEach((row, r) => {
       row.forEach((symbol, c) => {
         const cell = document.createElement('div');
         cell.className = 'cell';
@@ -152,26 +143,28 @@ export function mountGame(root: HTMLElement): void {
     gridEl.append(trace.svg);
   }
 
-  function updateDisplay(): void {
-    const value = state.path.length === 0 ? null : evaluate(pathToExpression(state.grid, state.path));
-    const reached = isTargetReached(value, state.target);
-    drawTrace(trace, state.path, state.grid.length);
+  /** Redessine le tracé et le résultat du chemin. */
+  function updateDisplay(game: GameState): void {
+    const value = pathValue(game);
+    const reached = isOnTarget(game);
+    drawTrace(trace, game.path, game.grid.length);
     trace.svg.classList.toggle('right', reached);
 
     resultEl.classList.remove('right', 'wrong');
-    if (state.path.length === 0) {
+    if (game.path.length === 0) {
       resultEl.textContent = '?';
       return;
     }
-    if (value === null) resultEl.textContent = '…';
-    else showValue(resultEl, value);
-    if (value !== null) {
-      resultEl.classList.add(reached ? 'right' : 'wrong');
+    if (value === null) {
+      resultEl.textContent = '…';
+      return;
     }
+    showValue(resultEl, value);
+    resultEl.classList.add(reached ? 'right' : 'wrong');
   }
 
   /** Case sous le doigt / la souris, seulement si on est près de son centre. */
-  function cellAt(x: number, y: number): Position | null {
+  function cellUnder(x: number, y: number): Position | null {
     const cell = document.elementFromPoint(x, y)?.closest<HTMLDivElement>('.cell');
     if (!cell || !gridEl.contains(cell)) return null;
     const rect = cell.getBoundingClientRect();
@@ -183,60 +176,43 @@ export function mountGame(root: HTMLElement): void {
     return { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
   }
 
-  /** Ajoute la case au chemin, ou revient en arrière si c'est l'avant-dernière case. */
-  function visit(pos: Position): void {
-    const path = state.path;
-    const last = path.at(-1);
-    const beforeLast = path.at(-2);
-    if (last && samePosition(last, pos)) return;
-    if (beforeLast && samePosition(beforeLast, pos)) {
-      path.pop();
-    } else if (canExtendPath(path, pos)) {
-      path.push(pos);
-    } else {
-      return;
-    }
-    updateDisplay();
-  }
-
-  function finishPath(): void {
-    state.dragging = false;
-    const value = evaluate(pathToExpression(state.grid, state.path));
-    if (isTargetReached(value, state.target)) {
-      state.won = true;
-      updateHints();
-      return;
-    }
-    clearTimer = window.setTimeout(() => {
-      state.path = [];
-      updateDisplay();
-    }, CLEAR_DELAY_MS);
-  }
-
   gridEl.addEventListener('pointerdown', (event) => {
-    if (!state || isOver()) return;
-    const pos = cellAt(event.clientX, event.clientY);
+    if (!state || isOver(state)) return;
+    const pos = cellUnder(event.clientX, event.clientY);
     if (!pos) return;
     window.clearTimeout(clearTimer);
     gridEl.setPointerCapture(event.pointerId);
-    state.dragging = true;
-    state.path = [];
-    visit(pos);
+    dragging = true;
+    startPath(state, pos);
+    updateDisplay(state);
   });
 
   gridEl.addEventListener('pointermove', (event) => {
-    if (!state?.dragging) return;
-    const pos = cellAt(event.clientX, event.clientY);
-    if (pos) visit(pos);
+    if (!state || !dragging) return;
+    const pos = cellUnder(event.clientX, event.clientY);
+    if (pos && visitCell(state, pos)) updateDisplay(state);
   });
 
+  /** Fin du tracé : victoire, ou chemin effacé après CLEAR_DELAY_MS. */
   const stopDrag = () => {
-    if (state?.dragging) finishPath();
+    if (!state || !dragging) return;
+    const game = state;
+    dragging = false;
+    if (finishPath(game)) {
+      updateHints(game);
+      return;
+    }
+    clearTimer = window.setTimeout(() => {
+      clearPath(game);
+      updateDisplay(game);
+    }, CLEAR_DELAY_MS);
   };
   gridEl.addEventListener('pointerup', stopDrag);
   gridEl.addEventListener('pointercancel', stopDrag);
 
-  hintBtn.addEventListener('click', showNextHint);
+  hintBtn.addEventListener('click', () => {
+    if (state && showNextHint(state)) updateHints(state);
+  });
   revealBtn.addEventListener('click', revealSolution);
   newGameBtn.addEventListener('click', start);
 
@@ -253,74 +229,4 @@ export function mountGame(root: HTMLElement): void {
   }
 
   start();
-}
-
-/** Ajoute des espaces autour des opérateurs : « 4X9-2 » → « 4 X 9 - 2 » (le signe initial reste collé). */
-function formatExpression(expression: string): string {
-  return [...expression].map((c, i) => (i > 0 && isOperator(c) ? ` ${c} ` : c)).join('');
-}
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-/** Tracé du chemin : un calque SVG posé sur la grille (ligne brisée + point de départ). */
-interface Trace {
-  svg: SVGSVGElement;
-  line: SVGPolylineElement;
-  dot: SVGCircleElement;
-}
-
-function createTrace(): Trace {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.classList.add('trace');
-  svg.setAttribute('aria-hidden', 'true');
-  const line = document.createElementNS(SVG_NS, 'polyline');
-  const dot = document.createElementNS(SVG_NS, 'circle');
-  dot.setAttribute('r', '0.2'); // rayon en cases, comme le reste du repère
-  svg.append(line, dot);
-  return { svg, line, dot };
-}
-
-/**
- * Dessine `path` en reliant les centres des cases par des segments droits.
- * Le repère du SVG compte en cases : le centre de la case (r, c) est au point (c + 0,5 ; r + 0,5).
- */
-function drawTrace(trace: Trace, path: Path, size: number): void {
-  trace.svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
-  trace.line.setAttribute('points', path.map((p) => `${p.col + 0.5},${p.row + 0.5}`).join(' '));
-  const start = path[0];
-  trace.dot.style.display = start ? '' : 'none';
-  if (start) {
-    trace.dot.setAttribute('cx', String(start.col + 0.5));
-    trace.dot.setAttribute('cy', String(start.row + 0.5));
-  }
-}
-
-/**
- * Affiche une valeur exacte dans `el` : un entier tel quel (« -7 »),
- * sinon une fraction superposée (numérateur, barre, dénominateur), le signe devant (« - 1/3 »).
- */
-function showValue(el: HTMLElement, value: Fraction): void {
-  el.replaceChildren();
-  if (value.den === 1) {
-    el.textContent = String(value.num);
-    return;
-  }
-  const wrapper = document.createElement('span');
-  wrapper.className = 'value';
-  wrapper.setAttribute('aria-label', `${value.num} sur ${value.den}`);
-  if (value.num < 0) {
-    const sign = document.createElement('span');
-    sign.textContent = '-';
-    wrapper.append(sign);
-  }
-  const fraction = document.createElement('span');
-  fraction.className = 'fraction';
-  const num = document.createElement('span');
-  num.textContent = String(Math.abs(value.num));
-  const den = document.createElement('span');
-  den.className = 'den';
-  den.textContent = String(value.den);
-  fraction.append(num, den);
-  wrapper.append(fraction);
-  el.append(wrapper);
 }

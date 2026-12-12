@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 12/12/2026
-**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 à N5 terminées, prochaine : N6
+**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 à N6 terminées, prochaine : N7 (docs), puis l'indice « rectangle »
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -75,10 +75,11 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 - [x] N5. Opérateurs : `tokenize` + table des opérateurs `OPERATOR_TABLE` (priorité, calcul) ; `evaluate` garde sa signature ;
   `formatExpression` (UI) utilise `isOperator`
   (le vrai parseur pour parenthèses / factorielle / puissance viendra avec la Phase F)
-- [ ] N6. UI et état de la partie :
-  - [ ] état de la partie (chemin du joueur, retour arrière, victoire / abandon, indices) dans la logique, testé
-  - [ ] `ui/trace.ts` (tracé SVG), `ui/format.ts` (`showValue`, `formatExpression`)
-  - [ ] indices décrits par une liste (texte + cases mises en évidence) : ajouter / retirer un indice = une entrée
+- [x] N6. UI et état de la partie :
+  - [x] état de la partie dans la logique, testé : `logic/game.ts` (`newGame`, `startPath`, `visitCell`, `finishPath`,
+    `showNextHint`, `giveUp`, `revealNextCell`…, statut `playing` / `won` / `revealed`)
+  - [x] `ui/trace.ts` (tracé SVG), `ui/format.ts` (`showValue`, `formatExpression`) ; `ui/game.ts` ne garde que DOM, toucher et minuteurs
+  - [x] indices décrits par une liste `HINTS` (`logic/hints.ts` : texte + cases marquées) : ajouter / retirer un indice = une entrée
 - [ ] N7. Mise à jour des docs (PLAN, Decisions, architecture de CLAUDE.md)
 - [ ] Après N6 : nouvel indice « rectangle » — croix rouge sur les cases en dehors du plus petit rectangle
   contenant le chemin secret

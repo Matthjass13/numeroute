@@ -1,0 +1,124 @@
+import type { Path, Position } from './types';
+import type { Fraction } from './fraction';
+import type { Puzzle } from './puzzle';
+import { evaluate, isTargetReached } from './expression';
+import { canExtendPath, pathToExpression, samePosition } from './path';
+import { HINTS } from './hints';
+
+/*
+ * État d'une partie et ce que le joueur peut en faire, sans DOM ni minuteur :
+ * l'UI appelle ces fonctions puis redessine. Elles modifient `state` sur place
+ * et renvoient en général vrai si quelque chose a changé.
+ */
+
+/** En cours, gagnée, ou abandonnée (solution demandée). */
+export type GameStatus = 'playing' | 'won' | 'revealed';
+
+/** Partie en cours : l'énigme (grille, cible, chemin secret) et ce que le joueur en a fait. */
+export interface GameState extends Puzzle {
+  /** Chemin tracé par le joueur ; après abandon, partie déjà dessinée de la solution. */
+  path: Path;
+  /** Nombre d'indices déjà donnés (0 à HINTS.length). */
+  hintsShown: number;
+  status: GameStatus;
+}
+
+/** Nouvelle partie sur l'énigme `puzzle`, pas encore jouée. */
+export function newGame(puzzle: Puzzle): GameState {
+  return { ...puzzle, path: [], hintsShown: 0, status: 'playing' };
+}
+
+/** Partie terminée (gagnée ou abandonnée) : on ne peut plus tracer ni demander d'indice. */
+export function isOver(state: GameState): boolean {
+  return state.status !== 'playing';
+}
+
+/** Valeur du chemin tracé ; null s'il est vide ou si son expression est invalide. */
+export function pathValue(state: GameState): Fraction | null {
+  if (state.path.length === 0) return null;
+  return evaluate(pathToExpression(state.grid, state.path));
+}
+
+/** Vrai si le chemin tracé vaut la cible. */
+export function isOnTarget(state: GameState): boolean {
+  return isTargetReached(pathValue(state), state.target);
+}
+
+/** Commence un nouveau tracé sur la case `pos` (l'ancien est effacé). Faux si la partie est finie. */
+export function startPath(state: GameState, pos: Position): boolean {
+  if (isOver(state)) return false;
+  state.path = [pos];
+  return true;
+}
+
+/**
+ * Le doigt passe sur la case `pos` pendant le tracé :
+ * - avant-dernière case du chemin → retour en arrière (la dernière case est retirée) ;
+ * - case voisine libre → ajoutée au chemin ;
+ * - sinon rien ne change.
+ * Vrai si le chemin a changé.
+ */
+export function visitCell(state: GameState, pos: Position): boolean {
+  if (isOver(state)) return false;
+  const path = state.path;
+  const last = path.at(-1);
+  const beforeLast = path.at(-2);
+  if (last && samePosition(last, pos)) return false;
+  if (beforeLast && samePosition(beforeLast, pos)) {
+    path.pop();
+    return true;
+  }
+  if (!canExtendPath(path, pos)) return false;
+  path.push(pos);
+  return true;
+}
+
+/**
+ * Le joueur lève le doigt. Si le chemin vaut la cible, la partie est gagnée : renvoie vrai.
+ * Sinon renvoie faux ; le chemin reste affiché jusqu'à clearPath.
+ */
+export function finishPath(state: GameState): boolean {
+  if (isOver(state) || !isOnTarget(state)) return false;
+  state.status = 'won';
+  return true;
+}
+
+/** Efface le chemin tracé (après un essai raté). */
+export function clearPath(state: GameState): void {
+  if (!isOver(state)) state.path = [];
+}
+
+/** Nombre d'indices qu'on peut encore demander. */
+export function hintsLeft(state: GameState): number {
+  return HINTS.length - state.hintsShown;
+}
+
+/** Donne l'indice suivant. Faux s'il n'en reste plus ou si la partie est finie. */
+export function showNextHint(state: GameState): boolean {
+  if (isOver(state) || hintsLeft(state) <= 0) return false;
+  state.hintsShown++;
+  return true;
+}
+
+/** Abandon : la partie est finie sans victoire, le tracé est effacé (la solution va être dessinée). */
+export function giveUp(state: GameState): boolean {
+  if (isOver(state)) return false;
+  state.status = 'revealed';
+  state.path = [];
+  return true;
+}
+
+/**
+ * Après abandon : ajoute la case suivante de la solution au chemin dessiné.
+ * Faux s'il n'y a rien à ajouter (pas d'abandon, ou solution déjà entièrement dessinée).
+ */
+export function revealNextCell(state: GameState): boolean {
+  if (state.status !== 'revealed' || isSolutionShown(state)) return false;
+  state.path.push(state.secret[state.path.length]);
+  return true;
+}
+
+/** Vrai quand la solution est entièrement dessinée, après abandon. */
+export function isSolutionShown(state: GameState): boolean {
+  return state.status === 'revealed' && state.path.length === state.secret.length;
+}
