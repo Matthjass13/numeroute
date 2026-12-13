@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
-**Date de dernière mise à jour** : 12/12/2026
-**Phase / tâche actuelle** : Phase N terminée — prochaine : Phase E (autres écrans)
+**Date de dernière mise à jour** : 13/12/2026
+**Phase / tâche actuelle** : Phase F — cases « mur » faites
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -108,8 +108,10 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   - [ ] Valeur absolue
   - [ ] Inconnues x et y (pour entrainer le calcul littéral, à faire probablement dans un mode à part)
 - [ ] Ajout de cases spéciales (type `Cell`, fonctions de `path.ts`) :
-  - [ ] Mur : des cases à remplir en noir : pas utilisables.
+  - [x] Mur : des cases à remplir en noir : pas utilisables.
     Permettrait simplement de varier les affichage : on pourrait ainsi avoir des grilles trouées comme aux mots croisés
+    (`WALL` / `isWall` dans `types.ts` ; `isOpen`, `openPositions` et `neighbours` sans murs dans `path.ts` ;
+    nombre de murs = `walls` dans `GridConfig`, par défaut la taille de la grille ; placés au hasard par `generateGrid`)
 - [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`)
 - [ ] Ajout d'un chronomètre ou d'un minuteur
 - [ ] Ajout de gestion du score : chaque case utilisée rapporte un point

@@ -258,10 +258,14 @@ describe('pickSecretLength', () => {
     return result;
   }
 
-  it('grilles 3×3, 4×4 et 5×5 : toutes les longueurs de 3 à 8 (MAX_SECRET_LENGTH), et seulement elles', () => {
-    for (const size of [3, 4, 5]) {
+  it('grilles 4×4 et 5×5 : toutes les longueurs de 3 à 8 (maxLength), et seulement elles', () => {
+    for (const size of [4, 5]) {
       expect([...lengths(size)].sort((a, b) => a - b)).toEqual([3, 4, 5, 6, 7, 8]);
     }
+  });
+
+  it('grille 3×3 avec 3 murs (par défaut) : la longueur ne dépasse pas cases ouvertes - 1 = 5', () => {
+    expect([...lengths(3)].sort((a, b) => a - b)).toEqual([3, 4, 5]);
   });
 
   it('grille 2×2 : la longueur ne dépasse pas taille² - 1', () => {

@@ -13,6 +13,16 @@ export interface GridConfig {
   readonly digitProportion: number;
   /** Opérateurs pouvant apparaître dans la grille (sous-ensemble de OPERATORS). */
   readonly operators: readonly Operator[];
+  /**
+   * Nombre de murs (cases noires, infranchissables) placés au hasard dans la grille.
+   * Facultatif : par défaut, autant que la taille de la grille (5 murs en 5 × 5), voir wallCount.
+   */
+  readonly walls?: number;
+}
+
+/** Nombre de murs d'une grille : `walls`, ou par défaut sa taille (`size`). */
+export function wallCount(grid: Pick<GridConfig, 'size' | 'walls'>): number {
+  return grid.walls ?? grid.size;
 }
 
 /** Forme du chemin secret (pickSecretLength, isAllowedNext). */
@@ -50,7 +60,7 @@ export interface GameConfig {
 
 /** Réglages actuels du jeu (voir Decisions.md, 11/12/2026 et 12/12/2026). */
 export const DEFAULT_CONFIG: GameConfig = {
-  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS },
+  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS }, // walls non précisé : 5 murs (= size)
   secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4 },
   target: { limit: 100, maxDenominator: 10 },
 };

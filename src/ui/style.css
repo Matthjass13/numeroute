@@ -9,6 +9,7 @@
   --hint-start: #ffd08a;
   --hint-end: #dcc0ee;
   --hint-outside: rgba(220, 40, 40, 0.75);
+  --wall: #10202b;
   --text-muted: #9aa5ad;
 
   font-family: system-ui, sans-serif;
@@ -108,6 +109,12 @@ body {
   border: 1px solid var(--border);
   font-size: 1.6rem;
   cursor: pointer;
+}
+
+/* Mur : case noire, infranchissable */
+.cell.wall {
+  background: var(--wall);
+  cursor: default;
 }
 
 /* Tracé du chemin : segments qui relient les centres des cases, posés sur la grille */

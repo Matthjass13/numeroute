@@ -2,10 +2,10 @@ import type { Cell, Grid, Path, Position, RandomFn } from './types';
 import { isDigit } from './types';
 import { evaluate } from './expression';
 import type { Fraction } from './fraction';
-import { allPositions, canExtendPath, cellAt, neighbours, pathToExpression } from './path';
+import { canExtendPath, cellAt, neighbours, openPositions, pathToExpression } from './path';
 import { shuffleFisherYates } from './grid';
 import { isAcceptableTarget } from './target';
-import { DEFAULT_CONFIG, type GameConfig } from './config';
+import { DEFAULT_CONFIG, wallCount, type GameConfig } from './config';
 
 /*
  * Toutes les fonctions de ce fichier reçoivent en dernier paramètre les réglages de la partie
@@ -15,13 +15,15 @@ import { DEFAULT_CONFIG, type GameConfig } from './config';
 
 /**
  * Tire au hasard (uniformément) la longueur du chemin secret pour une grille size × size :
- * un entier entre config.secret.minLength et min(config.secret.maxLength, size × size - 1), bornes comprises.
- * Un chemin ne remplit jamais toute la grille (trop contraint, souvent impossible).
- * Ex. (réglages par défaut : 3 à 8) : 3×3, 4×4 et 5×5 → entre 3 et 8.
+ * un entier entre config.secret.minLength et min(config.secret.maxLength, cases ouvertes - 1), bornes comprises,
+ * où cases ouvertes = size × size - nombre de murs (wallCount, par défaut size).
+ * Un chemin ne remplit jamais toutes les cases ouvertes (trop contraint, souvent impossible).
+ * Ex. (réglages par défaut : 3 à 8, size murs) : 3×3 → entre 3 et 5 ; 4×4 et 5×5 → entre 3 et 8.
  */
 export function pickSecretLength(size: number, random: RandomFn = Math.random, config: GameConfig = DEFAULT_CONFIG): number {
   const { minLength } = config.secret;
-  const maxLength = Math.min(config.secret.maxLength, size*size - 1);
+  const openCells = size*size - wallCount({ size, walls: config.grid.walls });
+  const maxLength = Math.max(minLength, Math.min(config.secret.maxLength, openCells - 1));
   const numberOfChoices = maxLength - minLength + 1;
   return minLength + Math.floor(random()*numberOfChoices);
 }
@@ -85,14 +87,14 @@ export function extendPath(grid: Grid, path: Path, length: number, random: Rando
 
 /**
  * Cases qui peuvent être ajoutées à la fin de `path` :
- * - si le chemin est vide : toutes les cases de la grille ;
- * - sinon : les voisines de la dernière case pas encore utilisées (neighbours, canExtendPath) ;
+ * - si le chemin est vide : toutes les cases de la grille sauf les murs (openPositions) ;
+ * - sinon : les voisines de la dernière case (hors murs) pas encore utilisées (neighbours, canExtendPath) ;
  * en ne gardant que celles qui respectent isAllowedNext.
  */
 export function candidatePositions(grid: Grid, path: Path, length: number, config: GameConfig = DEFAULT_CONFIG): Position[] {
 
   const positions = path.length === 0
-    ? allPositions(grid)
+    ? openPositions(grid)
     : neighbours(grid, path[path.length - 1]).filter(p => canExtendPath(path, p));
 
   return positions.filter(p => isAllowedNext(grid, path, p, length, config));

@@ -1,6 +1,6 @@
 import type { Grid, RandomFn, Cell} from './types';
-import {DIGITS} from './types';
-import { DEFAULT_CONFIG, type GridConfig } from './config';
+import {DIGITS, WALL} from './types';
+import { DEFAULT_CONFIG, wallCount, type GridConfig } from './config';
 
 /** Options de generateGrid : les réglages de GridConfig (par défaut ceux de DEFAULT_CONFIG), et plus. */
 export interface GridOptions extends Partial<GridConfig> {
@@ -12,8 +12,12 @@ export interface GridOptions extends Partial<GridConfig> {
 
 /**
  * Crée une grille carrée size × size remplie aléatoirement de chiffres (DIGITS) et d'opérateurs
- * (`operators`, tous ceux de OPERATORS par défaut), avec environ `digitProportion` de chiffres.
+ * (`operators`, tous ceux de OPERATORS par défaut), avec environ `digitProportion` de chiffres
+ * parmi les cases qui ne sont pas des murs.
  * Ex. : generateGrid({ size: 3, digitProportion: 0.5 }).
+ *
+ * Murs : `walls` cases noires (WALL) placées au hasard, par défaut `size` (voir wallCount) ;
+ * leur nombre est réduit s'il ne laisse pas la place aux `minDigits` chiffres.
  *
  * La grille contient toujours au moins `minDigits` chiffres (bug n° 2, correction B) :
  * un chemin secret de `length` cases contient au moins ⌈length / 2⌉ chiffres,
@@ -28,9 +32,16 @@ export function generateGrid(options: GridOptions = {}): Grid {
 
   const cells: Cell[] = [];
 
+  // Murs : `walls` (par défaut `size`), sans jamais empêcher de placer les minDigits chiffres
+  const walls = Math.max(0, Math.min(wallCount({ size, walls: options.walls }), size * size - minDigits));
+  for (let i = 0; i < walls; ++i) cells.push(WALL);
+
+  // Cases ouvertes (hors murs) : la proportion de chiffres s'applique à elles
+  const openCells = size * size - walls;
+
   //Ajoute numberOfNumbers chiffres tirés au hasard
   // (au moins minDigits, pour qu'un chemin secret de la longueur voulue puisse exister)
-  const numberOfNumbers = Math.max(minDigits, Math.floor(digitProportion*size*size));
+  const numberOfNumbers = Math.max(minDigits, Math.floor(digitProportion*openCells));
 
   for(let i=0; i<numberOfNumbers; ++i) {
     const index = Math.floor(random()*DIGITS.length);
@@ -38,7 +49,7 @@ export function generateGrid(options: GridOptions = {}): Grid {
   }
 
   // Compléte avec des opérateurs jusqu'à size*size cases
-  for(let i=numberOfNumbers; i<size*size; ++i) {
+  for(let i=walls+numberOfNumbers; i<size*size; ++i) {
     const index = Math.floor(random()*operators.length);
     cells.push(operators[index]);
   }

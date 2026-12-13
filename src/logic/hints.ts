@@ -1,6 +1,6 @@
 import type { Position } from './types';
 import type { Puzzle } from './puzzle';
-import { allPositions, boundingRectangle, isInRectangle, samePosition } from './path';
+import { boundingRectangle, openPositions, isInRectangle, samePosition } from './path';
 
 /*
  * Indices, donnés un par un dans l'ordre de la liste HINTS (bouton « Indice »).
@@ -40,10 +40,10 @@ export const rectangleHint: Hint = {
   marks: (puzzle) => ({ mark: 'outside', positions: outsideRectangle(puzzle) }),
 };
 
-/** Cases de la grille en dehors du plus petit rectangle contenant le chemin secret. */
+/** Cases de la grille (hors murs) en dehors du plus petit rectangle contenant le chemin secret. */
 function outsideRectangle(puzzle: Puzzle): Position[] {
   const rect = boundingRectangle(puzzle.secret);
-  return allPositions(puzzle.grid).filter((pos) => !isInRectangle(rect, pos));
+  return openPositions(puzzle.grid).filter((pos) => !isInRectangle(rect, pos));
 }
 
 /** Longueur de la solution. */

@@ -5,7 +5,7 @@ import { evaluate } from '../src/logic/expression';
 import { equals } from '../src/logic/fraction';
 import { areAdjacent, pathToExpression, samePosition } from '../src/logic/path';
 import { isAcceptableTarget } from '../src/logic/target';
-import { isOperator } from '../src/logic/types';
+import { isOperator, isWall } from '../src/logic/types';
 import { seededRandom } from './helpers';
 
 const withGrid = (grid: Partial<GameConfig['grid']>): GameConfig => ({
@@ -42,6 +42,23 @@ describe('createPuzzle', () => {
       for (let i = 0; i < secret.length; i++) {
         for (let j = i + 1; j < secret.length; j++) expect(samePosition(secret[i], secret[j])).toBe(false);
       }
+    }
+  });
+
+  it('la grille a size murs par défaut, et le chemin secret n’en traverse aucun', () => {
+    for (const size of [3, 4, 5]) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const { grid, secret } = createPuzzle(withGrid({ size }), seededRandom(seed));
+        expect(grid.flat().filter(isWall)).toHaveLength(size);
+        for (const pos of secret) expect(isWall(grid[pos.row][pos.col])).toBe(false);
+      }
+    }
+  });
+
+  it('walls règle le nombre de murs', () => {
+    for (const walls of [0, 8]) {
+      const { grid } = createPuzzle(withGrid({ walls }), seededRandom(walls + 1));
+      expect(grid.flat().filter(isWall)).toHaveLength(walls);
     }
   });
 

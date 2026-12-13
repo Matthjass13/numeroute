@@ -2,7 +2,7 @@ import type { Path, Position } from './types';
 import type { Fraction } from './fraction';
 import type { Puzzle } from './puzzle';
 import { evaluate, isTargetReached } from './expression';
-import { canExtendPath, pathToExpression, samePosition } from './path';
+import { canExtendPath, isOpen, pathToExpression, samePosition } from './path';
 import { HINTS } from './hints';
 
 /*
@@ -44,9 +44,9 @@ export function isOnTarget(state: GameState): boolean {
   return isTargetReached(pathValue(state), state.target);
 }
 
-/** Commence un nouveau tracé sur la case `pos` (l'ancien est effacé). Faux si la partie est finie. */
+/** Commence un nouveau tracé sur la case `pos` (l'ancien est effacé). Faux si la partie est finie ou si `pos` est un mur. */
 export function startPath(state: GameState, pos: Position): boolean {
-  if (isOver(state)) return false;
+  if (isOver(state) || !isOpen(state.grid, pos)) return false;
   state.path = [pos];
   return true;
 }
@@ -54,7 +54,7 @@ export function startPath(state: GameState, pos: Position): boolean {
 /**
  * Le doigt passe sur la case `pos` pendant le tracé :
  * - avant-dernière case du chemin → retour en arrière (la dernière case est retirée) ;
- * - case voisine libre → ajoutée au chemin ;
+ * - case voisine libre (pas déjà dans le chemin, pas un mur) → ajoutée au chemin ;
  * - sinon rien ne change.
  * Vrai si le chemin a changé.
  */
@@ -68,7 +68,7 @@ export function visitCell(state: GameState, pos: Position): boolean {
     path.pop();
     return true;
   }
-  if (!canExtendPath(path, pos)) return false;
+  if (!isOpen(state.grid, pos) || !canExtendPath(path, pos)) return false;
   path.push(pos);
   return true;
 }

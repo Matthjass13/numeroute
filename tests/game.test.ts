@@ -18,6 +18,7 @@ import {
 import { HINTS } from '../src/logic/hints';
 import type { Puzzle } from '../src/logic/puzzle';
 import { MOCKUP_GRID } from './helpers';
+import { WALL, type Grid } from '../src/logic/types';
 
 /** Chemin des mockups : 9 → X → 4 → + → 3 → 0 = 9X4+30 = 66. */
 const SECRET = [
@@ -147,5 +148,26 @@ describe('abandon', () => {
     }
     expect(isSolutionShown(state)).toBe(true);
     expect(revealNextCell(state)).toBe(false);
+  });
+});
+
+describe('murs', () => {
+  /** Grille des mockups avec un mur à la place du « 2 » en (1, 0), hors du chemin secret. */
+  const grid: Grid = MOCKUP_GRID.map((row) => [...row]);
+  grid[1][0] = WALL;
+  const walled = (): GameState => newGame({ ...PUZZLE, grid });
+
+  it('on ne peut pas commencer un tracé sur un mur', () => {
+    const state = walled();
+    expect(startPath(state, { row: 1, col: 0 })).toBe(false);
+    expect(state.path).toEqual([]);
+  });
+
+  it('un tracé ne peut pas passer par un mur', () => {
+    const state = walled();
+    startPath(state, { row: 0, col: 0 }); // 4
+    expect(visitCell(state, { row: 1, col: 0 })).toBe(false); // mur
+    expect(state.path).toEqual([{ row: 0, col: 0 }]);
+    expect(visitCell(state, { row: 0, col: 1 })).toBe(true); // 2, case libre
   });
 });

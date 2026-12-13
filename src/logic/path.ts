@@ -1,4 +1,5 @@
 import type { Cell, Grid, Path, Position } from './types';
+import { isWall } from './types';
 
 /*
  * Fonctions de base sur la grille et les chemins.
@@ -21,7 +22,12 @@ export function cellAt(grid: Grid, pos: Position): Cell {
   return grid[pos.row][pos.col];
 }
 
-/** Toutes les positions de la grille, ligne par ligne. */
+/** Vrai si un chemin peut passer par la case `pos` : elle est dans la grille et n'est pas un mur. */
+export function isOpen(grid: Grid, pos: Position): boolean {
+  return isInside(grid, pos) && !isWall(cellAt(grid, pos));
+}
+
+/** Toutes les positions de la grille (murs compris), ligne par ligne. */
 export function allPositions(grid: Grid): Position[] {
   const positions: Position[] = [];
   grid.forEach((line, row) => line.forEach((_, col) => positions.push({ row, col })));
@@ -37,13 +43,18 @@ export function areAdjacent(a: Position, b: Position): boolean {
   return Math.abs(a.col - b.col) <= 1 && Math.abs(a.row - b.row) <= 1;
 }
 
-/** Cases voisines de `pos` (areAdjacent) qui sont dans la grille. */
+/** Positions des cases par lesquelles un chemin peut passer (isOpen : murs exclus), ligne par ligne. */
+export function openPositions(grid: Grid): Position[] {
+  return allPositions(grid).filter((pos) => isOpen(grid, pos));
+}
+
+/** Cases voisines de `pos` (areAdjacent) par lesquelles un chemin peut passer (isOpen : dans la grille, pas un mur). */
 export function neighbours(grid: Grid, pos: Position): Position[] {
   const result: Position[] = [];
   for (let row = pos.row - 1; row <= pos.row + 1; row++) {
     for (let col = pos.col - 1; col <= pos.col + 1; col++) {
       const candidate = { row, col };
-      if (isInside(grid, candidate) && areAdjacent(pos, candidate)) result.push(candidate);
+      if (isOpen(grid, candidate) && areAdjacent(pos, candidate)) result.push(candidate);
     }
   }
   return result;

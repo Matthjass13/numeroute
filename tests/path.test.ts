@@ -7,11 +7,13 @@ import {
   cellAt,
   isInRectangle,
   isInside,
+  isOpen,
   neighbours,
+  openPositions,
   pathToExpression,
   samePosition,
 } from '../src/logic/path';
-import { isDigit, isOperator } from '../src/logic/types';
+import { isDigit, isOperator, isWall, WALL, type Grid } from '../src/logic/types';
 import { MOCKUP_GRID } from './helpers';
 
 describe('areAdjacent', () => {
@@ -154,5 +156,46 @@ describe('boundingRectangle / isInRectangle', () => {
     expect(isInRectangle(rect, { row: 1, col: 2 })).toBe(true);
     expect(isInRectangle(rect, { row: 2, col: 2 })).toBe(false);
     expect(isInRectangle(rect, { row: 0, col: 0 })).toBe(false);
+  });
+});
+
+describe('murs', () => {
+  /** Grille 3 × 3 avec deux murs : au centre et en haut à droite. */
+  const WALLED: Grid = [
+    ['1', '+', WALL],
+    ['2', WALL, '3'],
+    ['-', '4', 'X'],
+  ];
+
+  it('isWall ne reconnaît que les murs', () => {
+    expect(isWall(WALL)).toBe(true);
+    expect(isWall('1')).toBe(false);
+    expect(isWall('+')).toBe(false);
+    expect(isDigit(WALL)).toBe(false);
+    expect(isOperator(WALL)).toBe(false);
+  });
+
+  it('isOpen : dans la grille et pas un mur', () => {
+    expect(isOpen(WALLED, { row: 0, col: 0 })).toBe(true);
+    expect(isOpen(WALLED, { row: 1, col: 1 })).toBe(false);
+    expect(isOpen(WALLED, { row: 0, col: 2 })).toBe(false);
+    expect(isOpen(WALLED, { row: 3, col: 0 })).toBe(false); // hors grille
+  });
+
+  it('openPositions : toutes les cases sauf les murs', () => {
+    expect(allPositions(WALLED)).toHaveLength(9);
+    expect(openPositions(WALLED)).toHaveLength(7);
+    expect(openPositions(WALLED)).not.toContainEqual({ row: 1, col: 1 });
+  });
+
+  it('neighbours ne renvoie jamais un mur', () => {
+    // Le 1 en haut à gauche : voisines +, 2 (le centre est un mur)
+    expect(neighbours(WALLED, { row: 0, col: 0 })).toEqual([
+      { row: 0, col: 1 },
+      { row: 1, col: 0 },
+    ]);
+    for (const pos of allPositions(WALLED)) {
+      for (const n of neighbours(WALLED, pos)) expect(isWall(cellAt(WALLED, n))).toBe(false);
+    }
   });
 });

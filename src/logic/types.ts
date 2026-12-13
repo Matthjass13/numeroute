@@ -6,8 +6,12 @@ export type Digit = (typeof DIGITS)[number];
 export const OPERATORS = ['+', '-', 'X', ':'] as const;
 export type Operator = (typeof OPERATORS)[number];
 
-/** Contenu d'une case : un chiffre ou un opérateur. */
-export type Cell = Digit | Operator;
+/** Case spéciale « mur » : case noire, par laquelle aucun chemin ne peut passer. */
+export const WALL = '#';
+export type Wall = typeof WALL;
+
+/** Contenu d'une case : un chiffre, un opérateur ou un mur. */
+export type Cell = Digit | Operator | Wall;
 
 /** Vrai si `c` est un chiffre (une case chiffre, ou un caractère d'expression). */
 export function isDigit(c: string): c is Digit {
@@ -17,6 +21,11 @@ export function isDigit(c: string): c is Digit {
 /** Vrai si `c` est un opérateur. */
 export function isOperator(c: string): c is Operator {
   return (OPERATORS as readonly string[]).includes(c);
+}
+
+/** Vrai si `c` est un mur. */
+export function isWall(c: string): c is Wall {
+  return c === WALL;
 }
 
 /** Grille carrée : grid[ligne][colonne]. */

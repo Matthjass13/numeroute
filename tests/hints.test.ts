@@ -12,6 +12,7 @@ import {
 import { allPositions } from '../src/logic/path';
 import type { Puzzle } from '../src/logic/puzzle';
 import { MOCKUP_GRID } from './helpers';
+import { WALL, type Grid } from '../src/logic/types';
 
 /** 9 → X → 4 : lignes 0 à 1, colonnes 1 à 3. */
 const SECRET = [
@@ -93,5 +94,16 @@ describe('rectangleHint', () => {
     };
     expect(outside(corners)).toEqual([]);
     expect(hintTexts(corners, 1, only)).toEqual(['Zone : la solution s’étend sur toute la grille']);
+  });
+});
+
+describe('rectangleHint et murs', () => {
+  it('ne barre pas les murs', () => {
+    const grid: Grid = MOCKUP_GRID.map((row) => [...row]);
+    grid[4][4] = WALL; // hors du rectangle de la solution
+    const puzzle: Puzzle = { ...PUZZLE, grid };
+    const marked = allPositions(grid).filter((pos) => marksAt(puzzle, 1, pos, [rectangleHint]).includes('outside'));
+    expect(marked).toHaveLength(18);
+    expect(marked).not.toContainEqual({ row: 4, col: 4 });
   });
 });

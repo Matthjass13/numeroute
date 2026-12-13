@@ -16,8 +16,8 @@ import {
   type GameState,
 } from '../logic/game';
 import { hintTexts, marksAt } from '../logic/hints';
-import { pathToExpression } from '../logic/path';
-import type { Position } from '../logic/types';
+import { cellAt, pathToExpression } from '../logic/path';
+import { isWall, type Position } from '../logic/types';
 import { createTrace, drawTrace } from './trace';
 import { formatExpression, showValue } from './format';
 
@@ -87,7 +87,8 @@ export function mountGame(root: HTMLElement): void {
     for (const cell of gridEl.querySelectorAll<HTMLDivElement>('.cell')) {
       const pos = { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
       const marks = marksAt(game, game.hintsShown, pos);
-      cell.className = ['cell', ...marks.map((mark) => `hint-${mark}`)].join(' ');
+      const wall = isWall(cellAt(game.grid, pos)) ? ['wall'] : [];
+      cell.className = ['cell', ...wall, ...marks.map((mark) => `hint-${mark}`)].join(' ');
     }
 
     const texts = hintTexts(game, game.hintsShown);
@@ -133,8 +134,9 @@ export function mountGame(root: HTMLElement): void {
     game.grid.forEach((row, r) => {
       row.forEach((symbol, c) => {
         const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.textContent = symbol;
+        // Mur : case noire, sans texte
+        cell.className = isWall(symbol) ? 'cell wall' : 'cell';
+        cell.textContent = isWall(symbol) ? '' : symbol;
         cell.dataset.row = String(r);
         cell.dataset.col = String(c);
         gridEl.append(cell);

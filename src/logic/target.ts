@@ -1,7 +1,7 @@
 import type { Grid } from './types';
 import { equals, type Fraction } from './fraction';
 import { evaluate } from './expression';
-import { allPositions, cellAt, neighbours } from './path';
+import { cellAt, neighbours, openPositions } from './path';
 import { DEFAULT_CONFIG, type TargetConfig } from './config';
 
 /**
@@ -11,7 +11,7 @@ import { DEFAULT_CONFIG, type TargetConfig } from './config';
  * - un « - » voisin d'un chiffre (« -4 »).
  * Une telle cible est « triviale » : le joueur la trouverait sans calculer.
  *
- * Idée : pour chaque case, tester l'expression d'une case, puis celle de deux cases
+ * Idée : pour chaque case (hors murs), tester l'expression d'une case, puis celle de deux cases
  * avec chacune de ses voisines (evaluate de './expression', equals de './fraction').
  */
 export function isTrivialTarget(grid: Grid, target: Fraction): boolean {
@@ -20,7 +20,7 @@ export function isTrivialTarget(grid: Grid, target: Fraction): boolean {
     return value !== null && equals(value, target);
   };
 
-  for (const pos of allPositions(grid)) {
+  for (const pos of openPositions(grid)) {
     const first = cellAt(grid, pos);
     if (reaches(first)) return true;
     // Expressions de deux cases : la case pos suivie d'une de ses voisines
