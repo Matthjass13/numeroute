@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   allPositions,
   areAdjacent,
+  boundingRectangle,
   canExtendPath,
   cellAt,
+  isInRectangle,
   isInside,
   neighbours,
   pathToExpression,
@@ -131,5 +133,26 @@ describe('isDigit / isOperator', () => {
     for (const op of ['+', '-', 'X', ':']) expect(isOperator(op)).toBe(true);
     expect(isOperator('5')).toBe(false);
     expect(isOperator('x')).toBe(false);
+  });
+});
+
+describe('boundingRectangle / isInRectangle', () => {
+  const path = [
+    { row: 1, col: 1 },
+    { row: 0, col: 2 },
+    { row: 1, col: 3 },
+  ];
+
+  it('renvoie le plus petit rectangle contenant le chemin', () => {
+    expect(boundingRectangle(path)).toEqual({ top: 0, bottom: 1, left: 1, right: 3 });
+    expect(boundingRectangle([{ row: 2, col: 4 }])).toEqual({ top: 2, bottom: 2, left: 4, right: 4 });
+  });
+
+  it('isInRectangle compte les bords comme dedans', () => {
+    const rect = boundingRectangle(path);
+    expect(isInRectangle(rect, { row: 0, col: 1 })).toBe(true); // coin
+    expect(isInRectangle(rect, { row: 1, col: 2 })).toBe(true);
+    expect(isInRectangle(rect, { row: 2, col: 2 })).toBe(false);
+    expect(isInRectangle(rect, { row: 0, col: 0 })).toBe(false);
   });
 });

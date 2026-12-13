@@ -61,6 +61,31 @@ export function canExtendPath(path: Path, next: Position): boolean {
   return areAdjacent(path[path.length - 1], next);
 }
 
+/** Rectangle de cases, bornes comprises (lignes top à bottom, colonnes left à right). */
+export interface Rectangle {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+/** Plus petit rectangle contenant toutes les cases de `path` (qui ne doit pas être vide). */
+export function boundingRectangle(path: Path): Rectangle {
+  const rows = path.map((p) => p.row);
+  const cols = path.map((p) => p.col);
+  return {
+    top: Math.min(...rows),
+    bottom: Math.max(...rows),
+    left: Math.min(...cols),
+    right: Math.max(...cols),
+  };
+}
+
+/** Vrai si la case `pos` est dans le rectangle `rect` (bords compris). */
+export function isInRectangle(rect: Rectangle, pos: Position): boolean {
+  return pos.row >= rect.top && pos.row <= rect.bottom && pos.col >= rect.left && pos.col <= rect.right;
+}
+
 /**
  * Concatène les symboles des cases du chemin, dans l'ordre.
  * Ex. : le chemin 9 → X → 4 → + → 3 → 0 donne "9X4+30". Chemin vide → "".

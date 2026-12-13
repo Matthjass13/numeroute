@@ -8,6 +8,8 @@
   --right: #b5e3a6;
   --hint-start: #ffd08a;
   --hint-end: #dcc0ee;
+  --hint-outside: rgba(220, 40, 40, 0.75);
+  --text-muted: #9aa5ad;
 
   font-family: system-ui, sans-serif;
   color: var(--text);
@@ -145,6 +147,24 @@ body {
 
 .cell.hint-end {
   background: var(--hint-end);
+}
+
+/* Indice « rectangle » : croix rouge sur les cases en dehors du rectangle de la solution */
+.cell.hint-outside {
+  color: var(--text-muted);
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 2px),
+      var(--hint-outside) calc(50% - 2px) calc(50% + 2px),
+      transparent calc(50% + 2px)
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 2px),
+      var(--hint-outside) calc(50% - 2px) calc(50% + 2px),
+      transparent calc(50% + 2px)
+    );
 }
 
 .hints {

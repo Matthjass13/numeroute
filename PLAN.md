@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 12/12/2026
-**Phase / tâche actuelle** : Phase N (nettoyage et factorisation) — N1 à N7 terminées, prochaine : l'indice « rectangle »
+**Phase / tâche actuelle** : Phase N terminée — prochaine : Phase E (autres écrans)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -61,7 +61,7 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
     - [x] `expression.ts` : adapter `evaluate`, `applyOperator`, `isTargetReached` aux fractions (tests `expression.test.ts`)
   - [x] Bug n° 2 (grille 3×3 + chemin de 9 : trop d'opérateurs pour une expression valide) — option B (`minDigits` dans `generateGrid`)
 
-### Phase N — Nettoyage et factorisation du code
+### Phase N — Nettoyage et factorisation du code ✅
 But : faciliter l'ajout d'opérateurs, de cases spéciales, de niveaux de difficulté, de contraintes
 sur le chemin secret et d'indices. Chaque étape ne change pas le comportement du jeu (tests au vert).
 - [x] N1. Fonctions de base sur la grille (`path.ts` : `samePosition`, `isInside`, `cellAt`, `allPositions`, `neighbours` ;
@@ -81,8 +81,8 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   - [x] `ui/trace.ts` (tracé SVG), `ui/format.ts` (`showValue`, `formatExpression`) ; `ui/game.ts` ne garde que DOM, toucher et minuteurs
   - [x] indices décrits par une liste `HINTS` (`logic/hints.ts` : texte + cases marquées) : ajouter / retirer un indice = une entrée
 - [x] N7. Mise à jour des docs (PLAN, Decisions, architecture et « Où modifier quoi » dans CLAUDE.md)
-- [ ] Après N6 : nouvel indice « rectangle » — croix rouge sur les cases en dehors du plus petit rectangle
-  contenant le chemin secret
+- [x] Après N6 : nouvel indice « rectangle » — croix rouge sur les cases en dehors du plus petit rectangle
+  contenant le chemin secret (`rectangleHint`, donné en premier ; `boundingRectangle` dans `path.ts`)
 
 ### Phase E — Autres écrans
 - [ ] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans

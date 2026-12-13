@@ -1,6 +1,6 @@
 import type { Position } from './types';
 import type { Puzzle } from './puzzle';
-import { samePosition } from './path';
+import { allPositions, boundingRectangle, isInRectangle, samePosition } from './path';
 
 /*
  * Indices, donnés un par un dans l'ordre de la liste HINTS (bouton « Indice »).
@@ -10,7 +10,7 @@ import { samePosition } from './path';
  */
 
 /** Façon de mettre une case en évidence ; l'UI la dessine (classe CSS « hint-start »…). */
-export type CellMark = 'start' | 'end';
+export type CellMark = 'start' | 'end' | 'outside';
 
 export interface Hint {
   /** Texte affiché sous la grille quand l'indice est donné. */
@@ -31,13 +31,28 @@ export const endHint: Hint = {
   marks: (puzzle) => ({ mark: 'end', positions: [puzzle.secret[puzzle.secret.length - 1]] }),
 };
 
+/** Cases en dehors du plus petit rectangle qui contient la solution : barrées d'une croix rouge. */
+export const rectangleHint: Hint = {
+  text: (puzzle) =>
+    outsideRectangle(puzzle).length === 0
+      ? 'Zone : la solution s’étend sur toute la grille'
+      : 'Zone : la solution évite les cases barrées',
+  marks: (puzzle) => ({ mark: 'outside', positions: outsideRectangle(puzzle) }),
+};
+
+/** Cases de la grille en dehors du plus petit rectangle contenant le chemin secret. */
+function outsideRectangle(puzzle: Puzzle): Position[] {
+  const rect = boundingRectangle(puzzle.secret);
+  return allPositions(puzzle.grid).filter((pos) => !isInRectangle(rect, pos));
+}
+
 /** Longueur de la solution. */
 export const lengthHint: Hint = {
   text: (puzzle) => `Longueur : ${puzzle.secret.length} cases`,
 };
 
 /** Indices disponibles, dans l'ordre où ils sont donnés. */
-export const HINTS: readonly Hint[] = [startHint, endHint, lengthHint];
+export const HINTS: readonly Hint[] = [rectangleHint, startHint, endHint, lengthHint];
 
 /** Textes des `count` premiers indices. */
 export function hintTexts(puzzle: Puzzle, count: number, hints: readonly Hint[] = HINTS): string[] {
