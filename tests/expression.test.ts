@@ -10,8 +10,8 @@ function f(num: number, den: number): Fraction {
 
 describe('evaluate', () => {
   it('calcule les exemples des mockups', () => {
-    expect(evaluate('9X4')).toEqual(f(36, 1));
-    expect(evaluate('9X4+30')).toEqual(f(66, 1));
+    expect(evaluate('9x4')).toEqual(f(36, 1));
+    expect(evaluate('9x4+30')).toEqual(f(66, 1));
   });
 
   it('lit un nombre seul, y compris à plusieurs chiffres', () => {
@@ -19,16 +19,16 @@ describe('evaluate', () => {
     expect(evaluate('42')).toEqual(f(42, 1));
   });
 
-  it('applique les priorités : X et : avant + et -', () => {
-    expect(evaluate('2+3X4')).toEqual(f(14, 1));
+  it('applique les priorités : x et : avant + et -', () => {
+    expect(evaluate('2+3x4')).toEqual(f(14, 1));
     expect(evaluate('20-6:3')).toEqual(f(18, 1));
-    expect(evaluate('2+3X4-6:3')).toEqual(f(12, 1));
+    expect(evaluate('2+3x4-6:3')).toEqual(f(12, 1));
   });
 
   it('calcule de gauche à droite à priorité égale', () => {
     expect(evaluate('10-4-3')).toEqual(f(3, 1));
     expect(evaluate('8:4:2')).toEqual(f(1, 1));
-    expect(evaluate('8:4X2')).toEqual(f(4, 1));
+    expect(evaluate('8:4x2')).toEqual(f(4, 1));
   });
 
   it('donne un résultat exact sous forme de fraction irréductible', () => {
@@ -38,7 +38,7 @@ describe('evaluate', () => {
     expect(evaluate('6:4')).toEqual(f(3, 2));
     expect(evaluate('3:756')).toEqual(f(1, 252));
     expect(evaluate('-3:756')).toEqual(f(-1, 252));
-    expect(evaluate('1:3X3')).toEqual(f(1, 1));
+    expect(evaluate('1:3x3')).toEqual(f(1, 1));
   });
 
   it('accepte 0 divisé par un nombre', () => {
@@ -51,10 +51,10 @@ describe('evaluate', () => {
 
   it('renvoie null si elle commence par un opérateur autre que - ou finit par un opérateur', () => {
     expect(evaluate('+3')).toBeNull();
-    expect(evaluate('X3')).toBeNull();
+    expect(evaluate('x3')).toBeNull();
     expect(evaluate(':3')).toBeNull();
     expect(evaluate('3+')).toBeNull();
-    expect(evaluate('9X')).toBeNull();
+    expect(evaluate('9x')).toBeNull();
     expect(evaluate('-')).toBeNull();
   });
 
@@ -62,7 +62,7 @@ describe('evaluate', () => {
     expect(evaluate('-3')).toEqual(f(-3, 1));
     expect(evaluate('-12+5')).toEqual(f(-7, 1));
     expect(evaluate('-3-4')).toEqual(f(-7, 1));
-    expect(evaluate('-3X2+1')).toEqual(f(-5, 1));
+    expect(evaluate('-3x2+1')).toEqual(f(-5, 1));
     expect(evaluate('-8:4:2')).toEqual(f(-1, 1));
   });
 
@@ -74,7 +74,7 @@ describe('evaluate', () => {
 
   it('renvoie null pour deux opérateurs consécutifs', () => {
     expect(evaluate('3++4')).toBeNull();
-    expect(evaluate('3X-4')).toBeNull();
+    expect(evaluate('3x-4')).toBeNull();
     expect(evaluate('3+-4')).toBeNull();
   });
 
@@ -87,13 +87,13 @@ describe('evaluate', () => {
 
   it('accepte 0 seul et les nombres contenant 0 ailleurs qu’en tête', () => {
     expect(evaluate('0')).toEqual(f(0, 1));
-    expect(evaluate('0X5')).toEqual(f(0, 1));
+    expect(evaluate('0x5')).toEqual(f(0, 1));
     expect(evaluate('10+20')).toEqual(f(30, 1));
   });
 
   it('renvoie null pour une division par zéro', () => {
     expect(evaluate('5:0')).toBeNull();
-    expect(evaluate('1+5:0X3')).toBeNull();
+    expect(evaluate('1+5:0x3')).toBeNull();
   });
 });
 
@@ -113,7 +113,7 @@ describe('isTargetReached', () => {
   });
 
   it('compare exactement, sans arrondi (bug n° 1)', () => {
-    expect(isTargetReached(evaluate('0X8'), evaluate('3:756')!)).toBe(false);
+    expect(isTargetReached(evaluate('0x8'), evaluate('3:756')!)).toBe(false);
     expect(isTargetReached(f(33, 100), f(1, 3))).toBe(false);
     expect(isTargetReached(evaluate('2:6'), evaluate('1:3')!)).toBe(true);
   });
@@ -121,9 +121,9 @@ describe('isTargetReached', () => {
 
 describe('tokenize', () => {
   it('découpe en nombres et opérateurs', () => {
-    expect(tokenize('9X4+30')).toEqual([
+    expect(tokenize('9x4+30')).toEqual([
       { kind: 'number', value: 9 },
-      { kind: 'operator', operator: 'X' },
+      { kind: 'operator', operator: 'x' },
       { kind: 'number', value: 4 },
       { kind: 'operator', operator: '+' },
       { kind: 'number', value: 30 },
@@ -153,7 +153,7 @@ describe('tokenize', () => {
   });
 
   it('refuse un caractère inconnu', () => {
-    expect(tokenize('3x4')).toBeNull(); // x minuscule
+    expect(tokenize('3X4')).toBeNull(); // X majuscule : plus un opérateur
     expect(tokenize('3 + 4')).toBeNull();
     expect(tokenize('(3)')).toBeNull();
   });
@@ -167,13 +167,13 @@ describe('OPERATOR_TABLE', () => {
   it('calcule chaque opérateur', () => {
     expect(OPERATOR_TABLE['+'].apply(f(1, 2), f(1, 3))).toEqual(f(5, 6));
     expect(OPERATOR_TABLE['-'].apply(f(1, 2), f(1, 3))).toEqual(f(1, 6));
-    expect(OPERATOR_TABLE.X.apply(f(1, 2), f(2, 3))).toEqual(f(1, 3));
+    expect(OPERATOR_TABLE.x.apply(f(1, 2), f(2, 3))).toEqual(f(1, 3));
     expect(OPERATOR_TABLE[':'].apply(f(1, 2), f(1, 4))).toEqual(f(2, 1));
     expect(OPERATOR_TABLE[':'].apply(f(1, 2), f(0, 1))).toBeNull();
   });
 
-  it('X et : passent avant + et -', () => {
-    expect(OPERATOR_TABLE.X.precedence).toBeGreaterThan(OPERATOR_TABLE['+'].precedence);
+  it('x et : passent avant + et -', () => {
+    expect(OPERATOR_TABLE.x.precedence).toBeGreaterThan(OPERATOR_TABLE['+'].precedence);
     expect(OPERATOR_TABLE[':'].precedence).toBeGreaterThan(OPERATOR_TABLE['-'].precedence);
   });
 });

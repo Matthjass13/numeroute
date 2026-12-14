@@ -31,8 +31,8 @@ export interface SecretConfig {
   readonly minLength: number;
   /**
    * Longueur maximale. Les règles de isAllowedNext permettraient jusqu'à 15 cases
-   * (« -12+34-56X78:91 »), mais au-delà de 8 le chemin est trop dur à retrouver pour le joueur.
-   * Avec 8 cases, il y a au plus 3 opérateurs (« -1+2-3X4 ») : maxOperators = 4 n'est pas atteint.
+   * (« -12+34-56x78:91 »), mais au-delà de 8 le chemin est trop dur à retrouver pour le joueur.
+   * Avec 8 cases, il y a au plus 3 opérateurs (« -1+2-3x4 ») : maxOperators = 4 n'est pas atteint.
    */
   readonly maxLength: number;
   /** Nombre maximal de chiffres d'un nombre (règle 6 de isAllowedNext : « 12 » oui, « 123 » non). */

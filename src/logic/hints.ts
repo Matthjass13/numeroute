@@ -6,6 +6,7 @@ import { boundingRectangle, openPositions, isInRectangle, samePosition } from '.
  * Indices, donnés un par un dans l'ordre de la liste HINTS (bouton « Indice »).
  * Pour ajouter un indice : écrire un Hint et l'ajouter à HINTS (à la place voulue).
  * Pour en retirer un : l'enlever de HINTS. Le nombre d'indices disponibles suit tout seul.
+ * Les FREE_HINTS premiers indices sont donnés d'office, dès le début de la partie.
  * Une nouvelle marque de case (CellMark) demande aussi son style : classe CSS « hint-<marque> » (style.css).
  */
 
@@ -52,7 +53,10 @@ export const lengthHint: Hint = {
 };
 
 /** Indices disponibles, dans l'ordre où ils sont donnés. */
-export const HINTS: readonly Hint[] = [rectangleHint, startHint, endHint, lengthHint];
+export const HINTS: readonly Hint[] = [lengthHint, rectangleHint, startHint, endHint];
+
+/** Nombre d'indices affichés dès le début de la partie (les premiers de HINTS) : ici, la longueur. */
+export const FREE_HINTS = 1;
 
 /** Textes des `count` premiers indices. */
 export function hintTexts(puzzle: Puzzle, count: number, hints: readonly Hint[] = HINTS): string[] {

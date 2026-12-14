@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
-**Date de dernière mise à jour** : 13/12/2026
-**Phase / tâche actuelle** : Phase F — cases « mur » faites
+**Date de dernière mise à jour** : 14/12/2026
+**Phase / tâche actuelle** : Phase F — cases « mur » faites ; multiplication notée « x », indice de longueur affiché d'office
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -83,6 +83,7 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 - [x] N7. Mise à jour des docs (PLAN, Decisions, architecture et « Où modifier quoi » dans CLAUDE.md)
 - [x] Après N6 : nouvel indice « rectangle » — croix rouge sur les cases en dehors du plus petit rectangle
   contenant le chemin secret (`rectangleHint`, donné en premier ; `boundingRectangle` dans `path.ts`)
+- [x] (14/12/2026) Ordre des indices : longueur (affichée d'office, `FREE_HINTS`), zone, départ, arrivée ; multiplication notée « x »
 
 ### Phase E — Autres écrans
 - [ ] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans

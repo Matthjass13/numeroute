@@ -99,7 +99,7 @@ export function isInRectangle(rect: Rectangle, pos: Position): boolean {
 
 /**
  * Concatène les symboles des cases du chemin, dans l'ordre.
- * Ex. : le chemin 9 → X → 4 → + → 3 → 0 donne "9X4+30". Chemin vide → "".
+ * Ex. : le chemin 9 → x → 4 → + → 3 → 0 donne "9x4+30". Chemin vide → "".
  */
 export function pathToExpression(grid: Grid, path: Path): string {
   return path.map((p) => cellAt(grid, p)).join('');

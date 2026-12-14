@@ -9,7 +9,7 @@ const f = (num: number, den = 1): Fraction => ({ num, den });
 // Le « - » (milieu droite) est voisin de 2, 3 et 5.
 const GRID: Grid = [
   ['1', '+', '2'],
-  ['X', '3', '-'],
+  ['x', '3', '-'],
   ['4', ':', '5'],
 ];
 

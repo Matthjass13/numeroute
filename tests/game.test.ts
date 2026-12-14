@@ -15,15 +15,15 @@ import {
   visitCell,
   type GameState,
 } from '../src/logic/game';
-import { HINTS } from '../src/logic/hints';
+import { FREE_HINTS, HINTS } from '../src/logic/hints';
 import type { Puzzle } from '../src/logic/puzzle';
 import { MOCKUP_GRID } from './helpers';
 import { WALL, type Grid } from '../src/logic/types';
 
-/** Chemin des mockups : 9 → X → 4 → + → 3 → 0 = 9X4+30 = 66. */
+/** Chemin des mockups : 9 → x → 4 → + → 3 → 0 = 9x4+30 = 66. */
 const SECRET = [
   { row: 1, col: 1 }, // 9
-  { row: 0, col: 2 }, // X
+  { row: 0, col: 2 }, // x
   { row: 1, col: 3 }, // 4
   { row: 2, col: 3 }, // +
   { row: 2, col: 2 }, // 3
@@ -43,7 +43,7 @@ describe('newGame', () => {
   it('commence une partie vierge', () => {
     const state = newGame(PUZZLE);
     expect(state.path).toEqual([]);
-    expect(state.hintsShown).toBe(0);
+    expect(state.hintsShown).toBe(FREE_HINTS); // indice de longueur affiché d'office
     expect(state.status).toBe('playing');
     expect(isOver(state)).toBe(false);
     expect(state.grid).toBe(MOCKUP_GRID);
@@ -79,7 +79,7 @@ describe('tracé', () => {
 
   it('pathValue et isOnTarget suivent le chemin', () => {
     expect(pathValue(newGame(PUZZLE))).toBeNull();
-    expect(pathValue(traced(0, 1))).toBeNull(); // « 9X » invalide
+    expect(pathValue(traced(0, 1))).toBeNull(); // « 9x » invalide
     expect(pathValue(traced(0, 1, 2))).toEqual({ num: 36, den: 1 });
     expect(isOnTarget(traced(0, 1, 2))).toBe(false);
     expect(isOnTarget(traced(0, 1, 2, 3, 4, 5))).toBe(true);
@@ -117,8 +117,8 @@ describe('fin du tracé', () => {
 describe('indices', () => {
   it('donne les indices un par un, jusqu’à épuisement', () => {
     const state = newGame(PUZZLE);
-    expect(hintsLeft(state)).toBe(HINTS.length);
-    for (let i = 1; i <= HINTS.length; i++) {
+    expect(hintsLeft(state)).toBe(HINTS.length - FREE_HINTS);
+    for (let i = FREE_HINTS + 1; i <= HINTS.length; i++) {
       expect(showNextHint(state)).toBe(true);
       expect(state.hintsShown).toBe(i);
     }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FREE_HINTS,
   HINTS,
   endHint,
   hintTexts,
@@ -14,7 +15,7 @@ import type { Puzzle } from '../src/logic/puzzle';
 import { MOCKUP_GRID } from './helpers';
 import { WALL, type Grid } from '../src/logic/types';
 
-/** 9 → X → 4 : lignes 0 à 1, colonnes 1 à 3. */
+/** 9 → x → 4 : lignes 0 à 1, colonnes 1 à 3. */
 const SECRET = [
   { row: 1, col: 1 },
   { row: 0, col: 2 },
@@ -26,8 +27,13 @@ const PUZZLE: Puzzle = { grid: MOCKUP_GRID, target: { num: 36, den: 1 }, secret:
 const THREE: Hint[] = [startHint, endHint, lengthHint];
 
 describe('HINTS', () => {
-  it('donne zone, départ, arrivée puis longueur', () => {
-    expect(HINTS).toEqual([rectangleHint, startHint, endHint, lengthHint]);
+  it('donne longueur, zone, départ puis arrivée', () => {
+    expect(HINTS).toEqual([lengthHint, rectangleHint, startHint, endHint]);
+  });
+
+  it('la longueur est donnée d’office, dès le début', () => {
+    expect(FREE_HINTS).toBe(1);
+    expect(HINTS.slice(0, FREE_HINTS)).toEqual([lengthHint]);
   });
 });
 

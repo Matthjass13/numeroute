@@ -164,7 +164,7 @@ export const maxNumberDigits: NextRule = ({ chars, next, config }) => {
 
 /**
  * 7. Pas plus de config.secret.maxOperators opérateurs dans le chemin ; le « - » initial est un signe
- *    et ne compte pas (avec 4 : « -1+2-3X4:5 » en a 4, autorisé).
+ *    et ne compte pas (avec 4 : « -1+2-3x4:5 » en a 4, autorisé).
  */
 export const maxOperators: NextRule = ({ chars, next, config }) => {
   if (isDigit(next) || chars.length === 0) return true;

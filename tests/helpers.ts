@@ -2,10 +2,10 @@ import type { Grid, RandomFn } from '../src/logic/types';
 
 /** Grille des mockups (mockups/GameScreen.png). */
 export const MOCKUP_GRID: Grid = [
-  ['4', '2', 'X', '1', '4'],
+  ['4', '2', 'x', '1', '4'],
   ['2', '9', '-', '4', ':'],
   ['-', '1', '3', '+', '7'],
-  ['-', '5', '0', 'X', '4'],
+  ['-', '5', '0', 'x', '4'],
   ['4', '2', '3', '4', '6'],
 ];
 

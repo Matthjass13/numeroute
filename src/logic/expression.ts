@@ -3,7 +3,7 @@ import { add, divide, equals, fromInteger, multiply, subtract, type Fraction } f
 
 /*
  * Évaluation des expressions, en deux temps :
- * 1. tokenize : découpe le texte en nombres et opérateurs (« 9X4+30 » → 9, X, 4, +, 30) ;
+ * 1. tokenize : découpe le texte en nombres et opérateurs (« 9x4+30 » → 9, x, 4, +, 30) ;
  * 2. evaluateTokens : calcule, en lisant priorité et calcul de chaque opérateur dans OPERATOR_TABLE.
  * Pour ajouter un opérateur binaire : l'ajouter à OPERATORS (types.ts) puis à OPERATOR_TABLE.
  * (Parenthèses, factorielle, puissance demanderont un vrai analyseur : voir PLAN.md, Phase F.)
@@ -14,7 +14,7 @@ export type Token = { kind: 'number'; value: number } | { kind: 'operator'; oper
 
 /** Description d'un opérateur binaire « gauche op droite ». */
 export interface OperatorInfo {
-  /** Priorité : plus elle est grande, plus l'opérateur est calculé tôt (X avant +). */
+  /** Priorité : plus elle est grande, plus l'opérateur est calculé tôt (x avant +). */
   precedence: number;
   /** Calcule `left op right` ; null si le calcul est impossible (division par zéro). */
   apply: (left: Fraction, right: Fraction) => Fraction | null;
@@ -24,7 +24,7 @@ export interface OperatorInfo {
 export const OPERATOR_TABLE: Record<Operator, OperatorInfo> = {
   '+': { precedence: 1, apply: add },
   '-': { precedence: 1, apply: subtract },
-  'X': { precedence: 2, apply: multiply },
+  'x': { precedence: 2, apply: multiply },
   ':': { precedence: 2, apply: (left, right) => (equals(right, fromInteger(0)) ? null : divide(left, right)) },
 };
 
@@ -35,7 +35,7 @@ const PRECEDENCE_LEVELS = [...new Set(Object.values(OPERATOR_TABLE).map((info) =
 
 /**
  * Découpe `expression` en morceaux : chiffres consécutifs = un seul nombre, chaque opérateur à part.
- * « 9X4+30 » → [9, X, 4, +, 30] ; « » → [].
+ * « 9x4+30 » → [9, x, 4, +, 30] ; « » → [].
  * Renvoie null pour un caractère inconnu, ou un nombre à plusieurs chiffres commençant par 0 (« 05 »).
  * Ne vérifie pas l'ordre des morceaux (« 3++ » est découpé sans erreur) : c'est le rôle d'evaluate.
  */
@@ -62,15 +62,15 @@ export function tokenize(expression: string): Token[] | null {
 }
 
 /**
- * Évalue une expression comme "9X4+30".
+ * Évalue une expression comme "9x4+30".
  *
  * Règles :
  * - chiffres consécutifs = un seul nombre ("30" vaut trente) ;
- * - priorités mathématiques : X et : avant + et -, puis de gauche à droite (OPERATOR_TABLE) ;
- * - résultat exact sous forme de fraction irréductible ("7:2" vaut 7/2, "9X4" vaut 36/1),
+ * - priorités mathématiques : x et : avant + et -, puis de gauche à droite (OPERATOR_TABLE) ;
+ * - résultat exact sous forme de fraction irréductible ("7:2" vaut 7/2, "9x4" vaut 36/1),
  *   calculé avec les fonctions de './fraction' (aucun nombre décimal) ;
- * - l'expression peut commencer par un signe '-' : "-3X2+1" vaut (-3)X2+1 = -5.
- *   Seulement au tout début : "3X-4" reste invalide.
+ * - l'expression peut commencer par un signe '-' : "-3x2+1" vaut (-3)x2+1 = -5.
+ *   Seulement au tout début : "3x-4" reste invalide.
  *
  * Renvoie null si l'expression est invalide :
  * vide, commence par un opérateur autre que '-', finit par un opérateur,
@@ -93,7 +93,7 @@ function evaluateTokens(tokens: Token[]): Fraction | null {
     const token = tokens[splitIndex];
     if (token?.kind !== 'operator') continue; // splitIndex === -1 : pas d'opérateur de cette priorité
     const operator = token.operator;
-    // Signe '-' initial : « -3X2 » se calcule comme 0 - 3X2.
+    // Signe '-' initial : « -3x2 » se calcule comme 0 - 3x2.
     const isSign = splitIndex === 0 && operator === '-';
     const left = isSign ? fromInteger(0) : evaluateTokens(tokens.slice(0, splitIndex));
     const right = evaluateTokens(tokens.slice(splitIndex + 1));

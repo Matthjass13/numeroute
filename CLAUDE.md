@@ -86,7 +86,7 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
   Parenthèses, factorielle, puissance : remplacer `evaluateTokens` par un vrai analyseur.
 - **Contrainte sur le chemin secret** : une fonction dans `NEXT_RULES` (case par case) ou `SECRET_CHECKS`
   (chemin complet), dans `secret.ts`.
-- **Indice** : une entrée dans `HINTS` (`hints.ts`) ; une nouvelle marque de case = un `CellMark` + la classe CSS `hint-<marque>`.
+- **Indice** : une entrée dans `HINTS` (`hints.ts`), les `FREE_HINTS` premiers étant affichés d'office ; une nouvelle marque de case = un `CellMark` + la classe CSS `hint-<marque>`.
 - **Forme de la grille, cases spéciales** (murs, hexagones) : passer par `path.ts` (`cellAt`, `isInside`, `isOpen`, `neighbours`,
   `allPositions`, `openPositions`), seul endroit qui sait comment la grille est faite ; le type `Cell` est dans `types.ts`.
   Murs : `WALL` / `isWall` (`types.ts`), nombre réglé par `walls` dans `GridConfig` (par défaut la taille), classe CSS `wall`.

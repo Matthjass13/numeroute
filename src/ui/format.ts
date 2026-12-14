@@ -1,7 +1,7 @@
 import type { Fraction } from '../logic/fraction';
 import { isOperator } from '../logic/types';
 
-/** Ajoute des espaces autour des opérateurs : « 4X9-2 » → « 4 X 9 - 2 » (le signe initial reste collé). */
+/** Ajoute des espaces autour des opérateurs : « 4x9-2 » → « 4 x 9 - 2 » (le signe initial reste collé). */
 export function formatExpression(expression: string): string {
   return [...expression].map((c, i) => (i > 0 && isOperator(c) ? ` ${c} ` : c)).join('');
 }

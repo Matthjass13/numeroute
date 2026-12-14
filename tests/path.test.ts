@@ -59,13 +59,13 @@ describe('pathToExpression', () => {
   it("reconstitue l'expression des mockups", () => {
     const path = [
       { row: 1, col: 1 }, // 9
-      { row: 0, col: 2 }, // X
+      { row: 0, col: 2 }, // x
       { row: 1, col: 3 }, // 4
       { row: 2, col: 3 }, // +
       { row: 2, col: 2 }, // 3
       { row: 3, col: 2 }, // 0
     ];
-    expect(pathToExpression(MOCKUP_GRID, path)).toBe('9X4+30');
+    expect(pathToExpression(MOCKUP_GRID, path)).toBe('9x4+30');
   });
 
   it('renvoie une chaîne vide pour un chemin vide', () => {
@@ -96,7 +96,7 @@ describe('isInside', () => {
 describe('cellAt', () => {
   it('renvoie le contenu de la case (grid[ligne][colonne])', () => {
     expect(cellAt(MOCKUP_GRID, { row: 1, col: 1 })).toBe('9');
-    expect(cellAt(MOCKUP_GRID, { row: 0, col: 2 })).toBe('X');
+    expect(cellAt(MOCKUP_GRID, { row: 0, col: 2 })).toBe('x');
   });
 });
 
@@ -132,9 +132,9 @@ describe('isDigit / isOperator', () => {
   });
 
   it('reconnaît les opérateurs', () => {
-    for (const op of ['+', '-', 'X', ':']) expect(isOperator(op)).toBe(true);
+    for (const op of ['+', '-', 'x', ':']) expect(isOperator(op)).toBe(true);
     expect(isOperator('5')).toBe(false);
-    expect(isOperator('x')).toBe(false);
+    expect(isOperator('X')).toBe(false); // X majuscule : plus un opérateur
   });
 });
 
@@ -164,7 +164,7 @@ describe('murs', () => {
   const WALLED: Grid = [
     ['1', '+', WALL],
     ['2', WALL, '3'],
-    ['-', '4', 'X'],
+    ['-', '4', 'x'],
   ];
 
   it('isWall ne reconnaît que les murs', () => {

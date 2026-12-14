@@ -71,7 +71,7 @@ describe('createPuzzle', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const { grid, target } = createPuzzle(config, seededRandom(seed));
       for (const cell of grid.flat()) if (isOperator(cell)) expect(['+', '-']).toContain(cell);
-      expect(target.den).toBe(1); // ni X ni : → toujours un entier
+      expect(target.den).toBe(1); // ni x ni : → toujours un entier
     }
   });
 
