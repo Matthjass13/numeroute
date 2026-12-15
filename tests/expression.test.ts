@@ -155,7 +155,7 @@ describe('tokenize', () => {
   it('refuse un caractère inconnu', () => {
     expect(tokenize('3X4')).toBeNull(); // X majuscule : plus un opérateur
     expect(tokenize('3 + 4')).toBeNull();
-    expect(tokenize('(3)')).toBeNull();
+    expect(tokenize('[3]')).toBeNull();
   });
 });
 
@@ -213,11 +213,64 @@ describe('puissances ² et ³', () => {
     expect(evaluate('4²3')).toBeNull(); // pas de chiffre juste après une puissance
   });
 
-  it('tokenize calcule la puissance dans le nombre', () => {
+  it('tokenize découpe la puissance à part', () => {
     expect(tokenize('4²+1')).toEqual([
-      { kind: 'number', value: 16 },
+      { kind: 'number', value: 4 },
+      { kind: 'power', power: '²' },
       { kind: 'operator', operator: '+' },
       { kind: 'number', value: 1 },
     ]);
+  });
+});
+
+describe('parenthèses', () => {
+  it('sont calculées en premier', () => {
+    expect(evaluate('(2+3)x4')).toEqual(f(20, 1));
+    expect(evaluate('2x(3+4)')).toEqual(f(14, 1));
+    expect(evaluate('12:(1+2)')).toEqual(f(4, 1));
+    expect(evaluate('(1+2)x(3+4)')).toEqual(f(21, 1));
+    expect(evaluate('10-(4-1)')).toEqual(f(7, 1));
+    expect(evaluate('(5)')).toEqual(f(5, 1)); // inutiles mais valides
+  });
+
+  it('peuvent être imbriquées', () => {
+    expect(evaluate('((1+2)x3-1)x2')).toEqual(f(16, 1));
+    expect(evaluate('((4))')).toEqual(f(4, 1));
+  });
+
+  it('acceptent une puissance sur un groupe', () => {
+    expect(evaluate('(2+3)²')).toEqual(f(25, 1));
+    expect(evaluate('(1+1)³')).toEqual(f(8, 1));
+    expect(evaluate('(12)³')).toEqual(f(1728, 1)); // cube d'un groupe : pas de limite de chiffres
+    expect(evaluate('(1:2)²')).toEqual(f(1, 4));
+  });
+
+  it('acceptent un signe juste après « ( »', () => {
+    expect(evaluate('2x(-3+5)')).toEqual(f(4, 1));
+    expect(evaluate('(-3)²')).toEqual(f(9, 1));
+    expect(evaluate('-3²')).toEqual(f(-9, 1));
+    expect(evaluate('-(2+3)')).toEqual(f(-5, 1));
+    expect(evaluate('3x-4')).toBeNull(); // toujours invalide hors du début ou d'une « ( »
+    expect(evaluate('(--3)')).toBeNull();
+  });
+
+  it('refusent les parenthèses mal formées', () => {
+    expect(evaluate('(2+3')).toBeNull();
+    expect(evaluate('2+3)')).toBeNull();
+    expect(evaluate('()')).toBeNull();
+    expect(evaluate(')2+3(')).toBeNull();
+    expect(evaluate('(2+)3')).toBeNull();
+    expect(evaluate('(+2)')).toBeNull();
+  });
+
+  it('refusent la multiplication sous-entendue', () => {
+    expect(evaluate('2(3+4)')).toBeNull();
+    expect(evaluate('(1+2)(3+4)')).toBeNull();
+    expect(evaluate('(1+2)3')).toBeNull();
+    expect(evaluate('(1+2)²3')).toBeNull();
+  });
+
+  it('division par un groupe nul : invalide', () => {
+    expect(evaluate('5:(3-3)')).toBeNull();
   });
 });

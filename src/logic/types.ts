@@ -19,12 +19,17 @@ export const POWER_EXPONENT: Record<Power, number> = { '²': 2, '³': 3 };
 /** Nombre maximal de chiffres de la base de chaque puissance : carré sans limite (« 12² » valide), cube sur un chiffre (« 12³ » invalide). */
 export const POWER_MAX_BASE_DIGITS: Record<Power, number> = { '²': Infinity, '³': 1 };
 
+/** Parenthèses ouvrante et fermante : chacune dans sa propre case. */
+export const OPEN_PAREN = '(';
+export const CLOSE_PAREN = ')';
+export type Paren = typeof OPEN_PAREN | typeof CLOSE_PAREN;
+
 /** Case spéciale « mur » : case noire, par laquelle aucun chemin ne peut passer. */
 export const WALL = '#';
 export type Wall = typeof WALL;
 
-/** Contenu d'une case : un chiffre, un opérateur, une puissance ou un mur. */
-export type Cell = Digit | Operator | Power | Wall;
+/** Contenu d'une case : un chiffre, un opérateur, une puissance, une parenthèse ou un mur. */
+export type Cell = Digit | Operator | Power | Paren | Wall;
 
 /** Vrai si `c` est un chiffre (une case chiffre, ou un caractère d'expression). */
 export function isDigit(c: string): c is Digit {
@@ -39,6 +44,11 @@ export function isOperator(c: string): c is Operator {
 /** Vrai si `c` est une puissance (² ou ³). */
 export function isPower(c: string): c is Power {
   return (POWERS as readonly string[]).includes(c);
+}
+
+/** Vrai si `c` est une parenthèse (ouvrante ou fermante). */
+export function isParen(c: string): c is Paren {
+  return c === OPEN_PAREN || c === CLOSE_PAREN;
 }
 
 /** Vrai si `c` est un mur. */

@@ -1,17 +1,35 @@
-import { isDigit, isOperator, isPower, POWER_EXPONENT, POWER_MAX_BASE_DIGITS, type Operator } from './types';
+import {
+  CLOSE_PAREN,
+  OPEN_PAREN,
+  POWER_EXPONENT,
+  POWER_MAX_BASE_DIGITS,
+  isDigit,
+  isOperator,
+  isPower,
+  type Operator,
+  type Power,
+} from './types';
 import { add, divide, equals, fromInteger, multiply, subtract, type Fraction } from './fraction';
 
 /*
  * Évaluation des expressions, en deux temps :
- * 1. tokenize : découpe le texte en nombres et opérateurs (« 9x4+30 » → 9, x, 4, +, 30) ;
- * 2. evaluateTokens : calcule, en lisant priorité et calcul de chaque opérateur dans OPERATOR_TABLE.
+ * 1. tokenize : découpe le texte en morceaux (« (2+3)²x4 » → (, 2, +, 3, ), ², x, 4) ;
+ * 2. un analyseur (parseExpression…) calcule le résultat en suivant la grammaire :
+ *
+ *      expression := [-] niveau₁ (op₁ niveau₁)*      ← signe « - » permis au début (et juste après « ( »)
+ *      niveauₖ    := niveauₖ₊₁ (opₖ niveauₖ₊₁)*      ← un niveau par priorité de OPERATOR_TABLE (+ - puis x :)
+ *      facteur    := (nombre | « ( » expression « ) ») [puissance]
+ *
  * Pour ajouter un opérateur binaire : l'ajouter à OPERATORS (types.ts) puis à OPERATOR_TABLE.
- * Les puissances (² et ³) sont calculées dès tokenize, sur le nombre qui les précède.
- * (Des parenthèses demanderaient un vrai analyseur : voir PLAN.md, Phase F.)
  */
 
-/** Morceau d'expression : un nombre (déjà lu) ou un opérateur. */
-export type Token = { kind: 'number'; value: number } | { kind: 'operator'; operator: Operator };
+/** Morceau d'expression. */
+export type Token =
+  | { kind: 'number'; value: number }
+  | { kind: 'operator'; operator: Operator }
+  | { kind: 'power'; power: Power }
+  | { kind: 'open' }
+  | { kind: 'close' };
 
 /** Description d'un opérateur binaire « gauche op droite ». */
 export interface OperatorInfo {
@@ -35,12 +53,10 @@ const PRECEDENCE_LEVELS = [...new Set(Object.values(OPERATOR_TABLE).map((info) =
 );
 
 /**
- * Découpe `expression` en morceaux : chiffres consécutifs = un seul nombre, chaque opérateur à part.
- * « 9x4+30 » → [9, x, 4, +, 30] ; « » → [].
- * Une puissance (² ou ³) collée à droite d'un nombre est calculée tout de suite : « 4²+1 » → [16, +, 1].
+ * Découpe `expression` en morceaux : chiffres consécutifs = un seul nombre ; opérateurs, puissances
+ * et parenthèses à part. « 9x4+30 » → [9, x, 4, +, 30] ; « 4²+1 » → [4, ², +, 1] ; « » → [].
  * Renvoie null pour un caractère inconnu, un nombre à plusieurs chiffres commençant par 0 (« 05 »),
- * une puissance qui ne suit pas un nombre (« ²4 », « 3+² »), un cube d'un nombre à plusieurs chiffres (« 12³ »),
- * ou un chiffre / une puissance juste après une puissance (« 4²3 », « 4²² »).
+ * ou un cube d'un nombre à plusieurs chiffres (« 12³ » ; le cube d'un groupe « (2+3)³ » est permis).
  * Ne vérifie pas l'ordre des morceaux (« 3++ » est découpé sans erreur) : c'est le rôle d'evaluate.
  */
 export function tokenize(expression: string): Token[] | null {
@@ -51,22 +67,20 @@ export function tokenize(expression: string): Token[] | null {
     if (isOperator(c)) {
       tokens.push({ kind: 'operator', operator: c });
       i++;
+    } else if (isPower(c)) {
+      tokens.push({ kind: 'power', power: c });
+      i++;
+    } else if (c === OPEN_PAREN || c === CLOSE_PAREN) {
+      tokens.push({ kind: c === OPEN_PAREN ? 'open' : 'close' });
+      i++;
     } else if (isDigit(c)) {
       let end = i;
       while (end < expression.length && isDigit(expression[end])) end++;
       const digits = expression.substring(i, end);
       if (digits.length > 1 && digits[0] === '0') return null;
-      let value = Number(digits);
-      // Puissance juste après le nombre : elle s'applique à lui seul, avant tout opérateur (et avant le signe initial)
       const power = expression[end];
-      if (power !== undefined && isPower(power)) {
-        if (digits.length > POWER_MAX_BASE_DIGITS[power]) return null; // « 12³ »
-        const next = expression[end + 1];
-        if (next !== undefined && (isDigit(next) || isPower(next))) return null; // « 4²3 », « 4²² »
-        value = value ** POWER_EXPONENT[power];
-        end++;
-      }
-      tokens.push({ kind: 'number', value });
+      if (power !== undefined && isPower(power) && digits.length > POWER_MAX_BASE_DIGITS[power]) return null; // « 12³ »
+      tokens.push({ kind: 'number', value: Number(digits) });
       i = end;
     } else {
       return null;
@@ -80,55 +94,111 @@ export function tokenize(expression: string): Token[] | null {
  *
  * Règles :
  * - chiffres consécutifs = un seul nombre ("30" vaut trente) ;
- * - priorités mathématiques : x et : avant + et -, puis de gauche à droite (OPERATOR_TABLE) ;
+ * - priorités mathématiques : parenthèses, puis puissances, puis x et :, puis + et -,
+ *   et de gauche à droite à priorité égale (OPERATOR_TABLE) ;
  * - résultat exact sous forme de fraction irréductible ("7:2" vaut 7/2, "9x4" vaut 36/1),
  *   calculé avec les fonctions de './fraction' (aucun nombre décimal) ;
- * - l'expression peut commencer par un signe '-' : "-3x2+1" vaut (-3)x2+1 = -5.
- *   Seulement au tout début : "3x-4" reste invalide.
- * - puissances ² et ³ sur le nombre qui les précède, calculées en premier : "2x3²" vaut 18,
- *   "-3²" vaut -9 (convention mathématique), "12²" vaut 144 ; "12³" est invalide (cube d'un seul chiffre).
+ * - signe '-' permis au tout début ou juste après « ( » : "-3x2+1" vaut -5, "2x(-3+5)" vaut 4 ;
+ *   ailleurs il est invalide ("3x-4") ;
+ * - puissances ² et ³ sur le nombre ou le groupe qui les précède, calculées avant les opérateurs
+ *   et avant le signe : "2x3²" vaut 18, "-3²" vaut -9, "(-3)²" vaut 9, "(2+3)²" vaut 25 ;
+ *   "12³" est invalide (cube d'un nombre d'un seul chiffre) ;
+ * - parenthèses imbriquées permises : "((1+2)x3-1)x2" vaut 16.
  *
  * Renvoie null si l'expression est invalide :
- * vide, commence par un opérateur autre que '-', finit par un opérateur,
- * deux opérateurs consécutifs (donc aussi "--3"), division par zéro,
- * nombre à plusieurs chiffres commençant par 0 (ex. "05" ; mais "0" seul est valide).
+ * vide, commence par un opérateur autre que '-', finit par un opérateur, deux opérateurs consécutifs
+ * (donc aussi "--3"), division par zéro, nombre à plusieurs chiffres commençant par 0 (ex. "05"),
+ * puissance mal placée ("²4", "4²²", "4²3"), parenthèses mal formées ("(2+3", "2+3)", "()"),
+ * multiplication sous-entendue ("2(3+4)", "(1+2)(3+4)").
  */
 export function evaluate(expression: string): Fraction | null {
   const tokens = tokenize(expression);
-  return tokens === null ? null : evaluateTokens(tokens);
+  if (tokens === null) return null;
+  const parser = new Parser(tokens);
+  const value = parser.parseExpression();
+  return parser.isDone() ? value : null; // morceaux restants : « 2(3+4) », « 2+3) »…
 }
 
-/**
- * Méthode récursive : on coupe l'expression sur l'opérateur calculé en dernier
- * (priorité la plus faible, et le plus à droite à priorité égale), on évalue les deux côtés,
- * puis on applique l'opérateur.
- */
-function evaluateTokens(tokens: Token[]): Fraction | null {
-  for (const level of PRECEDENCE_LEVELS) {
-    const splitIndex = findLastOperator(tokens, level);
-    const token = tokens[splitIndex];
-    if (token?.kind !== 'operator') continue; // splitIndex === -1 : pas d'opérateur de cette priorité
-    const operator = token.operator;
-    // Signe '-' initial : « -3x2 » se calcule comme 0 - 3x2.
-    const isSign = splitIndex === 0 && operator === '-';
-    const left = isSign ? fromInteger(0) : evaluateTokens(tokens.slice(0, splitIndex));
-    const right = evaluateTokens(tokens.slice(splitIndex + 1));
-    if (left === null || right === null) return null;
-    return OPERATOR_TABLE[operator].apply(left, right);
+/** Analyseur récursif : lit les morceaux de gauche à droite et calcule au fur et à mesure. */
+class Parser {
+  private index = 0;
+
+  constructor(private readonly tokens: Token[]) {}
+
+  /** Vrai si tous les morceaux ont été lus. */
+  isDone(): boolean {
+    return this.index === this.tokens.length;
   }
 
-  // Plus d'opérateur : il doit rester exactement un nombre
-  if (tokens.length !== 1 || tokens[0].kind !== 'number') return null;
-  return fromInteger(tokens[0].value);
+  /** Expression complète (ou contenu d'une parenthèse), avec un éventuel signe « - » au début. */
+  parseExpression(): Fraction | null {
+    const first = this.peek();
+    if (first?.kind === 'operator' && first.operator === '-') {
+      // Signe : « -3x2+1 » = -(3x2)+1 ; il s'applique au premier terme, après puissances et x / :.
+      this.index++;
+      const term = this.parseLevel(1);
+      return term === null ? null : this.continueLevel(0, subtract(fromInteger(0), term));
+    }
+    return this.parseLevel(0);
+  }
+
+  /** Suite d'éléments du niveau suivant reliés par les opérateurs de priorité PRECEDENCE_LEVELS[level]. */
+  private parseLevel(level: number): Fraction | null {
+    if (level >= PRECEDENCE_LEVELS.length) return this.parseFactor();
+    const left = this.parseLevel(level + 1);
+    return left === null ? null : this.continueLevel(level, left);
+  }
+
+  /** Après `left`, applique de gauche à droite les opérateurs du niveau `level` qui suivent. */
+  private continueLevel(level: number, left: Fraction): Fraction | null {
+    let result = left;
+    for (;;) {
+      const token = this.peek();
+      if (token?.kind !== 'operator' || OPERATOR_TABLE[token.operator].precedence !== PRECEDENCE_LEVELS[level]) {
+        return result;
+      }
+      this.index++;
+      const right = this.parseLevel(level + 1);
+      if (right === null) return null;
+      const value = OPERATOR_TABLE[token.operator].apply(result, right);
+      if (value === null) return null;
+      result = value;
+    }
+  }
+
+  /** Nombre ou groupe entre parenthèses, suivi d'une éventuelle puissance. */
+  private parseFactor(): Fraction | null {
+    const token = this.peek();
+    let value: Fraction | null;
+    if (token?.kind === 'number') {
+      this.index++;
+      value = fromInteger(token.value);
+    } else if (token?.kind === 'open') {
+      this.index++;
+      value = this.parseExpression();
+      if (this.peek()?.kind !== 'close') return null;
+      this.index++;
+    } else {
+      return null;
+    }
+    const power = this.peek();
+    if (value !== null && power?.kind === 'power') {
+      this.index++;
+      value = raise(value, POWER_EXPONENT[power.power]);
+    }
+    return value;
+  }
+
+  private peek(): Token | undefined {
+    return this.tokens[this.index];
+  }
 }
 
-/** Index du dernier opérateur de priorité `precedence` dans `tokens`, ou -1. */
-function findLastOperator(tokens: Token[], precedence: number): number {
-  for (let i = tokens.length - 1; i >= 0; --i) {
-    const token = tokens[i];
-    if (token.kind === 'operator' && OPERATOR_TABLE[token.operator].precedence === precedence) return i;
-  }
-  return -1;
+/** `base` à la puissance `exponent` (entier ≥ 1). */
+function raise(base: Fraction, exponent: number): Fraction {
+  let result = base;
+  for (let i = 1; i < exponent; i++) result = multiply(result, base);
+  return result;
 }
 
 /**

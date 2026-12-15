@@ -1,9 +1,14 @@
 import type { Fraction } from '../logic/fraction';
 import { isOperator } from '../logic/types';
 
-/** Ajoute des espaces autour des opérateurs : « 4x9-2 » → « 4 x 9 - 2 » (le signe initial reste collé). */
+/**
+ * Ajoute des espaces autour des opérateurs : « 4x9-2 » → « 4 x 9 - 2 ».
+ * Un signe « - » (au début ou juste après « ( ») reste collé : « (-3+5)x2 » → « (-3 + 5) x 2 ».
+ */
 export function formatExpression(expression: string): string {
-  return [...expression].map((c, i) => (i > 0 && isOperator(c) ? ` ${c} ` : c)).join('');
+  const chars = [...expression];
+  const isSign = (i: number) => chars[i] === '-' && (i === 0 || chars[i - 1] === '(');
+  return chars.map((c, i) => (isOperator(c) && !isSign(i) ? ` ${c} ` : c)).join('');
 }
 
 /**

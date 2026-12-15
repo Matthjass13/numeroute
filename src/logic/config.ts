@@ -23,6 +23,11 @@ export interface GridConfig {
    * 0 : pas de puissances.
    */
   readonly powers: number;
+  /**
+   * Nombre de paires de parenthèses : autant de cases « ( » que de cases « ) », placées au hasard
+   * (pas forcément voisines), prises sur la part des opérateurs. 0 : pas de parenthèses.
+   */
+  readonly parentheses: number;
 }
 
 /** Nombre de murs d'une grille : `walls`, ou par défaut sa taille (`size`). */
@@ -48,6 +53,15 @@ export interface SecretConfig {
   readonly minPowerBase: number;
   /** Plus grande base d'un carré (20 : « 20² » oui, « 21² » non) ; le cube est déjà limité à un chiffre. */
   readonly maxSquareBase: number;
+  /** Plus grande base d'un cube (9) : pour un nombre, c'est déjà le cas (un seul chiffre) ; sert pour « (2+3)³ ». */
+  readonly maxCubeBase: number;
+  /** Nombre maximal de parenthèses ouvertes en même temps (1 : pas de parenthèses imbriquées dans la solution). */
+  readonly maxParenDepth: number;
+  /**
+   * Vrai : le chemin secret doit contenir des parenthèses. Facultatif (faux par défaut) ;
+   * createPuzzle l'active pour un premier essai quand la grille en contient.
+   */
+  readonly requireParentheses?: boolean;
 }
 
 /** Critères d'une bonne cible (isAcceptableTarget). */
@@ -69,7 +83,8 @@ export interface GameConfig {
 
 /** Réglages actuels du jeu (voir Decisions.md, 11/12/2026 et 12/12/2026). */
 export const DEFAULT_CONFIG: GameConfig = {
-  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS, powers: 2 }, // walls non précisé : 5 murs (= size)
-  secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4, minPowerBase: 2, maxSquareBase: 20 },
+  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS, powers: 2, parentheses: 1 }, // walls non précisé : 5 murs (= size)
+  secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4, minPowerBase: 2, maxSquareBase: 20,
+    maxCubeBase: 9, maxParenDepth: 1 },
   target: { limit: 100, maxDenominator: 10 },
 };

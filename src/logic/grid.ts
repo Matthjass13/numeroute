@@ -1,5 +1,5 @@
 import type { Grid, RandomFn, Cell} from './types';
-import {DIGITS, POWERS, WALL} from './types';
+import {CLOSE_PAREN, DIGITS, OPEN_PAREN, POWERS, WALL} from './types';
 import { DEFAULT_CONFIG, wallCount, type GridConfig } from './config';
 
 /** Options de generateGrid : les réglages de GridConfig (par défaut ceux de DEFAULT_CONFIG), et plus. */
@@ -20,6 +20,8 @@ export interface GridOptions extends Partial<GridConfig> {
  * leur nombre est réduit s'il ne laisse pas la place aux `minDigits` chiffres.
  * Puissances : `powers` cases ² ou ³ (au hasard), à la place d'autant de chiffres,
  * sans descendre sous `minDigits` chiffres (moins de puissances sinon).
+ * Parenthèses : `parentheses` paires « ( » / « ) » placées au hasard, à la place d'opérateurs
+ * (moins s'il resterait moins de MIN_OPERATORS opérateurs).
  *
  * La grille contient toujours au moins `minDigits` chiffres (bug n° 2, correction B) :
  * un chemin secret de `length` cases contient au moins ⌈length / 2⌉ chiffres,
@@ -28,8 +30,11 @@ export interface GridOptions extends Partial<GridConfig> {
  * Utilise `random` (et pas Math.random directement) : les tests peuvent ainsi
  * fournir un générateur prévisible.
  */
+/** Nombre d'opérateurs que les parenthèses laissent toujours dans la grille. */
+export const MIN_OPERATORS = 2;
+
 export function generateGrid(options: GridOptions = {}): Grid {
-  const { size, digitProportion, operators, powers } = { ...DEFAULT_CONFIG.grid, ...options };
+  const { size, digitProportion, operators, powers, parentheses } = { ...DEFAULT_CONFIG.grid, ...options };
   const { random = Math.random, minDigits = 0 } = options;
 
   const cells: Cell[] = [];
@@ -56,8 +61,13 @@ export function generateGrid(options: GridOptions = {}): Grid {
     cells.push(POWERS[Math.floor(random() * POWERS.length)]);
   }
 
+  // Parenthèses : autant de « ( » que de « ) », sur la place restante pour les opérateurs,
+  // en laissant toujours au moins MIN_OPERATORS opérateurs (sinon, en 3 × 3, plus de chemin possible)
+  const pairs = Math.max(0, Math.min(parentheses, Math.floor((size * size - walls - numberOfNumbers - MIN_OPERATORS) / 2)));
+  for (let i = 0; i < pairs; ++i) cells.push(OPEN_PAREN, CLOSE_PAREN);
+
   // Compléte avec des opérateurs jusqu'à size*size cases
-  for(let i=walls+numberOfNumbers; i<size*size; ++i) {
+  for(let i=walls+numberOfNumbers+2*pairs; i<size*size; ++i) {
     const index = Math.floor(random()*operators.length);
     cells.push(operators[index]);
   }

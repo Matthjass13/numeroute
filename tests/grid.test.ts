@@ -3,7 +3,7 @@ import { generateGrid } from '../src/logic/grid';
 import { DIGITS, OPERATORS, POWERS, WALL, isOperator, isPower } from '../src/logic/types';
 import { seededRandom } from './helpers';
 
-const ALLOWED: readonly string[] = [...DIGITS, ...OPERATORS, ...POWERS, WALL];
+const ALLOWED: readonly string[] = [...DIGITS, ...OPERATORS, ...POWERS, '(', ')', WALL];
 
 describe('generateGrid', () => {
   it('crée une grille 5 × 5', () => {
@@ -42,7 +42,7 @@ describe('generateGrid', () => {
   it("n'utilise que les opérateurs demandés", () => {
     for (let seed = 1; seed <= 10; seed++) {
       const grid = generateGrid({ size: 5, random: seededRandom(seed), operators: ['+', '-'] });
-      for (const cell of grid.flat()) expect(['+', '-', ...DIGITS, ...POWERS, WALL]).toContain(cell);
+      for (const cell of grid.flat()) expect(['+', '-', ...DIGITS, ...POWERS, '(', ')', WALL]).toContain(cell);
     }
   });
 
@@ -97,6 +97,34 @@ describe('generateGrid', () => {
       const grid = generateGrid({ size: 3, random: seededRandom(1), walls: 0, digitProportion: 0.5, minDigits: 3, powers: 5 });
       expect(countPowers(grid)).toBe(1);
       expect(countDigits(grid)).toBe(3);
+    });
+  });
+
+  describe('parenthèses', () => {
+    const count = (grid: string[][], c: string): number => grid.flat().filter((cell) => cell === c).length;
+
+    it('place par défaut une paire « ( » / « ) »', () => {
+      for (let seed = 1; seed <= 10; seed++) {
+        const grid = generateGrid({ random: seededRandom(seed) });
+        expect(count(grid, '(')).toBe(1);
+        expect(count(grid, ')')).toBe(1);
+      }
+    });
+
+    it('place le nombre de paires demandé (parentheses), à la place d’opérateurs', () => {
+      const without = generateGrid({ size: 5, random: seededRandom(1), parentheses: 0 });
+      expect(count(without, '(') + count(without, ')')).toBe(0);
+      const grid = generateGrid({ size: 5, random: seededRandom(1), parentheses: 2 });
+      expect(count(grid, '(')).toBe(2);
+      expect(count(grid, ')')).toBe(2);
+      expect(countDigits(grid)).toBe(countDigits(without)); // les chiffres ne changent pas
+    });
+
+    it('laissent toujours au moins 2 opérateurs (MIN_OPERATORS)', () => {
+      for (let seed = 1; seed <= 20; seed++) {
+        const grid = generateGrid({ size: 3, random: seededRandom(seed) }); // 3 murs, 3 cases de chiffres, 3 autres
+        expect(grid.flat().filter(isOperator).length).toBeGreaterThanOrEqual(2);
+      }
     });
   });
 

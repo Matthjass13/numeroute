@@ -31,7 +31,7 @@ src/
     types.ts      #   types partagés (Grid, Position, Path…), isDigit / isOperator / isPower / isWall
     config.ts     #   réglages d'une partie (GameConfig, DEFAULT_CONFIG) : base des niveaux de difficulté
     path.ts       #   accès à la grille (cellAt, neighbours…), voisinage et chemins
-    expression.ts #   évaluation des expressions (tokenize, OPERATOR_TABLE)
+    expression.ts #   évaluation des expressions (tokenize, analyseur récursif, OPERATOR_TABLE)
     fraction.ts   #   fractions irréductibles exactes (toutes les valeurs du jeu)
     grid.ts       #   génération de la grille
     secret.ts     #   choix du chemin secret : règles NEXT_RULES et SECRET_CHECKS, backtracking
@@ -83,8 +83,10 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 ## Où modifier quoi
 - **Réglage, niveau de difficulté** : `GameConfig` dans `src/logic/config.ts` (un niveau = un `GameConfig`).
 - **Opérateur binaire** : `OPERATORS` (`types.ts`) + une entrée dans `OPERATOR_TABLE` (`expression.ts`).
-  Puissances (² ³) : `POWERS`, `POWER_EXPONENT`, `POWER_MAX_BASE_DIGITS` (`types.ts`), calculées dans `tokenize`,
-  nombre par grille = `powers` dans `GridConfig`. Parenthèses : remplacer `evaluateTokens` par un vrai analyseur.
+  Puissances (² ³) : `POWERS`, `POWER_EXPONENT`, `POWER_MAX_BASE_DIGITS` (`types.ts`),
+  calculées par l'analyseur (`Parser.parseFactor`), nombre par grille = `powers` dans `GridConfig`.
+  Parenthèses : `OPEN_PAREN` / `CLOSE_PAREN` (`types.ts`), analyseur dans `expression.ts`, `parentheses` dans `GridConfig`,
+  `maxParenDepth` dans `SecretConfig`.
 - **Contrainte sur le chemin secret** : une fonction dans `NEXT_RULES` (case par case) ou `SECRET_CHECKS`
   (chemin complet), dans `secret.ts`.
 - **Indice** : une entrée dans `HINTS` (`hints.ts`), les `FREE_HINTS` premiers étant affichés d'office ; une nouvelle marque de case = un `CellMark` + la classe CSS `hint-<marque>`.

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createPuzzle } from '../src/logic/puzzle';
+import { createPuzzle, pickPreferredSecret } from '../src/logic/puzzle';
 import { DEFAULT_CONFIG, type GameConfig } from '../src/logic/config';
 import { evaluate } from '../src/logic/expression';
 import { equals } from '../src/logic/fraction';
 import { areAdjacent, pathToExpression, samePosition } from '../src/logic/path';
 import { isAcceptableTarget } from '../src/logic/target';
-import { isOperator, isWall } from '../src/logic/types';
+import { isOperator, isWall, type Grid } from '../src/logic/types';
 import { seededRandom } from './helpers';
 
 const withGrid = (grid: Partial<GameConfig['grid']>): GameConfig => ({
@@ -78,5 +78,27 @@ describe('createPuzzle', () => {
   it('lève une erreur si les réglages sont impossibles à satisfaire', () => {
     const impossible: GameConfig = { ...DEFAULT_CONFIG, target: { limit: -1, maxDenominator: 10 } };
     expect(() => createPuzzle(impossible, seededRandom(1), 3)).toThrow();
+  });
+});
+
+describe('pickPreferredSecret', () => {
+  const grid: Grid = [
+    ['(', '2', '+'],
+    ['x', '3', ')'],
+    ['4', '1', '#'],
+  ];
+
+  it('préfère un chemin avec parenthèses quand il en existe un', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const secret = pickPreferredSecret(grid, 7, seededRandom(seed), DEFAULT_CONFIG);
+      expect(secret).not.toBeNull();
+      expect(pathToExpression(grid, secret!)).toContain('(');
+    }
+  });
+
+  it('sinon, accepte un chemin sans parenthèses', () => {
+    const secret = pickPreferredSecret(grid, 3, seededRandom(1), DEFAULT_CONFIG); // 3 cases : trop court pour « (a+b) »
+    expect(secret).not.toBeNull();
+    expect(pathToExpression(grid, secret!)).not.toContain('(');
   });
 });

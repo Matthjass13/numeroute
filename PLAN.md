@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
-**Date de dernière mise à jour** : 14/12/2026
-**Phase / tâche actuelle** : Phase F — murs et puissances (² et ³) faits
+**Date de dernière mise à jour** : 15/12/2026
+**Phase / tâche actuelle** : Phase F — murs, puissances et parenthèses faits
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -101,8 +101,13 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 
 ### Phase F — Autres fonctionnalités
 - [ ] Implémentation d'autres opérateurs que les 4 opérateurs usuels
-  (`OPERATORS` + `OPERATOR_TABLE` ; un vrai analyseur pour les parenthèses)
-  - [ ] Parenthèses
+  (`OPERATORS` + `OPERATOR_TABLE`)
+  - [x] Parenthèses : cases « ( » / « ) », analyseur récursif dans `expression.ts` (imbrication, puissance d'un groupe,
+    signe après « ( » permis ; multiplication sous-entendue refusée) ; chemin secret : un seul niveau, groupe avec opérateur,
+    parenthèses utiles (`usefulParentheses`) ; `parentheses` paires par grille (1 par défaut), à la place d'opérateurs
+    - [x] Plus fréquentes dans les solutions : `pickPreferredSecret` (`puzzle.ts`) cherche d'abord un chemin avec parenthèses
+      (`requireParentheses`) ; environ 7 % des énigmes en 4 × 4, 11 % en 5 × 5 (contre 5 % et 1,5 %), jamais en 3 × 3
+    - [x] Solution : pas de nombre 0 (« 7+0 », « 3x0 ») ni de « -( » (`noZeroNumber`, `openParenPlacement`)
   - [ ] ~~Factorielle (à limiter aux petits nombres)~~ — abandonnée (14/12/2026)
   - [x] Puissance : seulement carré et cube, cases « ² » / « ³ » (petit 2 ou 3 en haut à droite)
     (`POWERS` dans `types.ts`, calcul dans `tokenize`, règles `powerAfterNumber` / `operatorAfterPower`,
