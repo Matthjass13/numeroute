@@ -117,6 +117,17 @@ body {
   cursor: default;
 }
 
+/* Puissance : petit 2 ou 3 en haut à droite de la case */
+.cell.power {
+  place-items: start end;
+}
+
+.cell.power .exponent {
+  padding: 8% 14% 0 0;
+  font-size: 0.6em;
+  line-height: 1;
+}
+
 /* Tracé du chemin : segments qui relient les centres des cases, posés sur la grille */
 .trace {
   position: absolute;

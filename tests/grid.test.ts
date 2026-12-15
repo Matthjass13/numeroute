@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { generateGrid } from '../src/logic/grid';
-import { DIGITS, OPERATORS, WALL } from '../src/logic/types';
+import { DIGITS, OPERATORS, POWERS, WALL, isOperator, isPower } from '../src/logic/types';
 import { seededRandom } from './helpers';
 
-const ALLOWED: readonly string[] = [...DIGITS, ...OPERATORS, WALL];
+const ALLOWED: readonly string[] = [...DIGITS, ...OPERATORS, ...POWERS, WALL];
 
 describe('generateGrid', () => {
   it('crée une grille 5 × 5', () => {
@@ -18,7 +18,7 @@ describe('generateGrid', () => {
     for (const row of grid) expect(row).toHaveLength(3);
   });
 
-  it('ne contient que des chiffres, des opérateurs et des murs', () => {
+  it('ne contient que des chiffres, des opérateurs, des puissances et des murs', () => {
     const grid = generateGrid({ size: 5 });
     for (const row of grid) {
       for (const cell of row) expect(ALLOWED).toContain(cell);
@@ -31,17 +31,18 @@ describe('generateGrid', () => {
     );
   });
 
-  it('utilise par défaut les réglages de DEFAULT_CONFIG (5 × 5, 5 murs, 60 % de chiffres parmi les 20 autres cases)', () => {
+  it('utilise par défaut les réglages de DEFAULT_CONFIG (5 × 5, 5 murs, 60 % de chiffres parmi les 20 autres cases, dont 2 puissances)', () => {
     const grid = generateGrid({ random: seededRandom(1) });
     expect(grid).toHaveLength(5);
     expect(countWalls(grid)).toBe(5);
-    expect(countDigits(grid)).toBe(12);
+    expect(countDigits(grid)).toBe(10);
+    expect(grid.flat().filter(isPower)).toHaveLength(2);
   });
 
   it("n'utilise que les opérateurs demandés", () => {
     for (let seed = 1; seed <= 10; seed++) {
       const grid = generateGrid({ size: 5, random: seededRandom(seed), operators: ['+', '-'] });
-      for (const cell of grid.flat()) expect(['+', '-', ...DIGITS, WALL]).toContain(cell);
+      for (const cell of grid.flat()) expect(['+', '-', ...DIGITS, ...POWERS, WALL]).toContain(cell);
     }
   });
 
@@ -50,10 +51,11 @@ describe('generateGrid', () => {
   const countWalls = (grid: string[][]): number => grid.flat().filter((cell) => cell === WALL).length;
 
   it('place environ digitProportion de chiffres (arrondi inférieur)', () => {
-    expect(countDigits(generateGrid({ size: 3, random: seededRandom(1), digitProportion: 0.5, walls: 0 }))).toBe(4); // ⌊4,5⌋
-    expect(countDigits(generateGrid({ size: 5, random: seededRandom(1), digitProportion: 0.6, walls: 0 }))).toBe(15);
+    const noPowers = { powers: 0 };
+    expect(countDigits(generateGrid({ size: 3, random: seededRandom(1), digitProportion: 0.5, walls: 0, ...noPowers }))).toBe(4); // ⌊4,5⌋
+    expect(countDigits(generateGrid({ size: 5, random: seededRandom(1), digitProportion: 0.6, walls: 0, ...noPowers }))).toBe(15);
     // Avec des murs, la proportion porte sur les autres cases : 3 × 3 - 3 murs = 6 cases → 3 chiffres
-    expect(countDigits(generateGrid({ size: 3, random: seededRandom(1), digitProportion: 0.5, walls: 3 }))).toBe(3);
+    expect(countDigits(generateGrid({ size: 3, random: seededRandom(1), digitProportion: 0.5, walls: 3, ...noPowers }))).toBe(3);
   });
 
   it('place au moins minDigits chiffres (bug n° 2)', () => {
@@ -63,7 +65,39 @@ describe('generateGrid', () => {
       expect(countDigits(generateGrid({ size: 4, random, digitProportion: 0.1, minDigits: 8 }))).toBe(8);
     }
     // minDigits plus petit que la proportion : sans effet.
-    expect(countDigits(generateGrid({ size: 5, random: seededRandom(1), digitProportion: 0.6, minDigits: 3 }))).toBe(12);
+    expect(countDigits(generateGrid({ size: 5, random: seededRandom(1), digitProportion: 0.6, minDigits: 3, powers: 0 }))).toBe(12);
+  });
+
+  describe('puissances', () => {
+    const countPowers = (grid: string[][]): number => grid.flat().filter(isPower).length;
+
+    it('place par défaut 2 puissances', () => {
+      for (let seed = 1; seed <= 10; seed++) expect(countPowers(generateGrid({ random: seededRandom(seed) }))).toBe(2);
+    });
+
+    const countOperators = (grid: string[][]): number => grid.flat().filter(isOperator).length;
+
+    it('place le nombre de puissances demandé (powers), 0 compris, à la place de chiffres', () => {
+      const without = generateGrid({ size: 5, random: seededRandom(1), powers: 0 });
+      expect(countPowers(without)).toBe(0);
+      expect(countDigits(without)).toBe(12);
+      const grid = generateGrid({ size: 5, random: seededRandom(1), powers: 4 });
+      expect(countPowers(grid)).toBe(4);
+      expect(countDigits(grid)).toBe(8); // 12 - 4
+      expect(countOperators(grid)).toBe(countOperators(without)); // les opérateurs ne changent pas
+    });
+
+    it('tire des carrés et des cubes', () => {
+      const all = new Set([1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => generateGrid({ random: seededRandom(seed) }).flat().filter(isPower)));
+      expect([...all].sort()).toEqual(['²', '³']);
+    });
+
+    it('garde toujours au moins minDigits chiffres (moins de puissances sinon)', () => {
+      // 3 × 3 sans murs, 50 % : 4 cases de chiffres ; minDigits 3 → une seule puissance possible
+      const grid = generateGrid({ size: 3, random: seededRandom(1), walls: 0, digitProportion: 0.5, minDigits: 3, powers: 5 });
+      expect(countPowers(grid)).toBe(1);
+      expect(countDigits(grid)).toBe(3);
+    });
   });
 
   describe('murs', () => {

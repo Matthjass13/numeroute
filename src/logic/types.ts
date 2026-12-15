@@ -6,12 +6,25 @@ export type Digit = (typeof DIGITS)[number];
 export const OPERATORS = ['+', '-', 'x', ':'] as const;
 export type Operator = (typeof OPERATORS)[number];
 
+/**
+ * Puissances : carré et cube. Une case puissance suit un nombre et l'élève à la puissance (« 4² » vaut 16).
+ * Ce ne sont pas des opérateurs : elles ne séparent pas deux nombres.
+ */
+export const POWERS = ['²', '³'] as const;
+export type Power = (typeof POWERS)[number];
+
+/** Exposant de chaque puissance. */
+export const POWER_EXPONENT: Record<Power, number> = { '²': 2, '³': 3 };
+
+/** Nombre maximal de chiffres de la base de chaque puissance : carré sans limite (« 12² » valide), cube sur un chiffre (« 12³ » invalide). */
+export const POWER_MAX_BASE_DIGITS: Record<Power, number> = { '²': Infinity, '³': 1 };
+
 /** Case spéciale « mur » : case noire, par laquelle aucun chemin ne peut passer. */
 export const WALL = '#';
 export type Wall = typeof WALL;
 
-/** Contenu d'une case : un chiffre, un opérateur ou un mur. */
-export type Cell = Digit | Operator | Wall;
+/** Contenu d'une case : un chiffre, un opérateur, une puissance ou un mur. */
+export type Cell = Digit | Operator | Power | Wall;
 
 /** Vrai si `c` est un chiffre (une case chiffre, ou un caractère d'expression). */
 export function isDigit(c: string): c is Digit {
@@ -21,6 +34,11 @@ export function isDigit(c: string): c is Digit {
 /** Vrai si `c` est un opérateur. */
 export function isOperator(c: string): c is Operator {
   return (OPERATORS as readonly string[]).includes(c);
+}
+
+/** Vrai si `c` est une puissance (² ou ³). */
+export function isPower(c: string): c is Power {
+  return (POWERS as readonly string[]).includes(c);
 }
 
 /** Vrai si `c` est un mur. */

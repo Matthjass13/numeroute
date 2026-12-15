@@ -17,7 +17,7 @@ import {
 } from '../logic/game';
 import { hintTexts, marksAt } from '../logic/hints';
 import { cellAt, pathToExpression } from '../logic/path';
-import { isWall, type Position } from '../logic/types';
+import { isPower, isWall, POWER_EXPONENT, type Cell, type Position } from '../logic/types';
 import { createTrace, drawTrace } from './trace';
 import { formatExpression, showValue } from './format';
 
@@ -33,6 +33,13 @@ const CLEAR_DELAY_MS = 700;
 const HITBOX_RATIO = 0.7;
 /** Délai entre deux cases de l'animation de la solution, en millisecondes. */
 const REVEAL_STEP_MS = 350;
+
+/** Classes CSS d'une case selon son contenu (hors marques des indices) : « cell », plus « wall » ou « power ». */
+function cellClasses(symbol: Cell): string[] {
+  if (isWall(symbol)) return ['cell', 'wall'];
+  if (isPower(symbol)) return ['cell', 'power'];
+  return ['cell'];
+}
 
 export function mountGame(root: HTMLElement): void {
   root.innerHTML = `
@@ -87,8 +94,7 @@ export function mountGame(root: HTMLElement): void {
     for (const cell of gridEl.querySelectorAll<HTMLDivElement>('.cell')) {
       const pos = { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
       const marks = marksAt(game, game.hintsShown, pos);
-      const wall = isWall(cellAt(game.grid, pos)) ? ['wall'] : [];
-      cell.className = ['cell', ...wall, ...marks.map((mark) => `hint-${mark}`)].join(' ');
+      cell.className = [...cellClasses(cellAt(game.grid, pos)), ...marks.map((mark) => `hint-${mark}`)].join(' ');
     }
 
     const texts = hintTexts(game, game.hintsShown);
@@ -135,8 +141,17 @@ export function mountGame(root: HTMLElement): void {
       row.forEach((symbol, c) => {
         const cell = document.createElement('div');
         // Mur : case noire, sans texte
-        cell.className = isWall(symbol) ? 'cell wall' : 'cell';
-        cell.textContent = isWall(symbol) ? '' : symbol;
+        cell.className = cellClasses(symbol).join(' ');
+        if (isPower(symbol)) {
+          // Puissance : petit exposant (2 ou 3) en haut à droite de la case
+          const exponent = document.createElement('span');
+          exponent.className = 'exponent';
+          exponent.textContent = String(POWER_EXPONENT[symbol]);
+          cell.setAttribute('aria-label', symbol === '²' ? 'au carré' : 'au cube');
+          cell.append(exponent);
+        } else if (!isWall(symbol)) {
+          cell.textContent = symbol; // mur : case noire, sans texte
+        }
         cell.dataset.row = String(r);
         cell.dataset.col = String(c);
         gridEl.append(cell);

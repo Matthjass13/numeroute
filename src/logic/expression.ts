@@ -1,4 +1,4 @@
-import { isDigit, isOperator, type Operator } from './types';
+import { isDigit, isOperator, isPower, POWER_EXPONENT, POWER_MAX_BASE_DIGITS, type Operator } from './types';
 import { add, divide, equals, fromInteger, multiply, subtract, type Fraction } from './fraction';
 
 /*
@@ -6,7 +6,8 @@ import { add, divide, equals, fromInteger, multiply, subtract, type Fraction } f
  * 1. tokenize : découpe le texte en nombres et opérateurs (« 9x4+30 » → 9, x, 4, +, 30) ;
  * 2. evaluateTokens : calcule, en lisant priorité et calcul de chaque opérateur dans OPERATOR_TABLE.
  * Pour ajouter un opérateur binaire : l'ajouter à OPERATORS (types.ts) puis à OPERATOR_TABLE.
- * (Parenthèses, factorielle, puissance demanderont un vrai analyseur : voir PLAN.md, Phase F.)
+ * Les puissances (² et ³) sont calculées dès tokenize, sur le nombre qui les précède.
+ * (Des parenthèses demanderaient un vrai analyseur : voir PLAN.md, Phase F.)
  */
 
 /** Morceau d'expression : un nombre (déjà lu) ou un opérateur. */
@@ -36,7 +37,10 @@ const PRECEDENCE_LEVELS = [...new Set(Object.values(OPERATOR_TABLE).map((info) =
 /**
  * Découpe `expression` en morceaux : chiffres consécutifs = un seul nombre, chaque opérateur à part.
  * « 9x4+30 » → [9, x, 4, +, 30] ; « » → [].
- * Renvoie null pour un caractère inconnu, ou un nombre à plusieurs chiffres commençant par 0 (« 05 »).
+ * Une puissance (² ou ³) collée à droite d'un nombre est calculée tout de suite : « 4²+1 » → [16, +, 1].
+ * Renvoie null pour un caractère inconnu, un nombre à plusieurs chiffres commençant par 0 (« 05 »),
+ * une puissance qui ne suit pas un nombre (« ²4 », « 3+² »), un cube d'un nombre à plusieurs chiffres (« 12³ »),
+ * ou un chiffre / une puissance juste après une puissance (« 4²3 », « 4²² »).
  * Ne vérifie pas l'ordre des morceaux (« 3++ » est découpé sans erreur) : c'est le rôle d'evaluate.
  */
 export function tokenize(expression: string): Token[] | null {
@@ -52,7 +56,17 @@ export function tokenize(expression: string): Token[] | null {
       while (end < expression.length && isDigit(expression[end])) end++;
       const digits = expression.substring(i, end);
       if (digits.length > 1 && digits[0] === '0') return null;
-      tokens.push({ kind: 'number', value: Number(digits) });
+      let value = Number(digits);
+      // Puissance juste après le nombre : elle s'applique à lui seul, avant tout opérateur (et avant le signe initial)
+      const power = expression[end];
+      if (power !== undefined && isPower(power)) {
+        if (digits.length > POWER_MAX_BASE_DIGITS[power]) return null; // « 12³ »
+        const next = expression[end + 1];
+        if (next !== undefined && (isDigit(next) || isPower(next))) return null; // « 4²3 », « 4²² »
+        value = value ** POWER_EXPONENT[power];
+        end++;
+      }
+      tokens.push({ kind: 'number', value });
       i = end;
     } else {
       return null;
@@ -71,6 +85,8 @@ export function tokenize(expression: string): Token[] | null {
  *   calculé avec les fonctions de './fraction' (aucun nombre décimal) ;
  * - l'expression peut commencer par un signe '-' : "-3x2+1" vaut (-3)x2+1 = -5.
  *   Seulement au tout début : "3x-4" reste invalide.
+ * - puissances ² et ³ sur le nombre qui les précède, calculées en premier : "2x3²" vaut 18,
+ *   "-3²" vaut -9 (convention mathématique), "12²" vaut 144 ; "12³" est invalide (cube d'un seul chiffre).
  *
  * Renvoie null si l'expression est invalide :
  * vide, commence par un opérateur autre que '-', finit par un opérateur,

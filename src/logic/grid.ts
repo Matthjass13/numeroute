@@ -1,5 +1,5 @@
 import type { Grid, RandomFn, Cell} from './types';
-import {DIGITS, WALL} from './types';
+import {DIGITS, POWERS, WALL} from './types';
 import { DEFAULT_CONFIG, wallCount, type GridConfig } from './config';
 
 /** Options de generateGrid : les réglages de GridConfig (par défaut ceux de DEFAULT_CONFIG), et plus. */
@@ -18,6 +18,8 @@ export interface GridOptions extends Partial<GridConfig> {
  *
  * Murs : `walls` cases noires (WALL) placées au hasard, par défaut `size` (voir wallCount) ;
  * leur nombre est réduit s'il ne laisse pas la place aux `minDigits` chiffres.
+ * Puissances : `powers` cases ² ou ³ (au hasard), à la place d'autant de chiffres,
+ * sans descendre sous `minDigits` chiffres (moins de puissances sinon).
  *
  * La grille contient toujours au moins `minDigits` chiffres (bug n° 2, correction B) :
  * un chemin secret de `length` cases contient au moins ⌈length / 2⌉ chiffres,
@@ -27,7 +29,7 @@ export interface GridOptions extends Partial<GridConfig> {
  * fournir un générateur prévisible.
  */
 export function generateGrid(options: GridOptions = {}): Grid {
-  const { size, digitProportion, operators } = { ...DEFAULT_CONFIG.grid, ...options };
+  const { size, digitProportion, operators, powers } = { ...DEFAULT_CONFIG.grid, ...options };
   const { random = Math.random, minDigits = 0 } = options;
 
   const cells: Cell[] = [];
@@ -39,13 +41,19 @@ export function generateGrid(options: GridOptions = {}): Grid {
   // Cases ouvertes (hors murs) : la proportion de chiffres s'applique à elles
   const openCells = size * size - walls;
 
-  //Ajoute numberOfNumbers chiffres tirés au hasard
-  // (au moins minDigits, pour qu'un chemin secret de la longueur voulue puisse exister)
+  // Part des chiffres : numberOfNumbers cases (au moins minDigits, pour qu'un chemin secret
+  // de la longueur voulue puisse exister), dont numberOfPowers puissances à la place de chiffres
   const numberOfNumbers = Math.max(minDigits, Math.floor(digitProportion*openCells));
+  const numberOfPowers = Math.max(0, Math.min(powers, numberOfNumbers - minDigits));
 
-  for(let i=0; i<numberOfNumbers; ++i) {
+  for(let i=0; i<numberOfNumbers-numberOfPowers; ++i) {
     const index = Math.floor(random()*DIGITS.length);
     cells.push(DIGITS[index]);
+  }
+
+  // Puissances (² ou ³ au hasard)
+  for (let i = 0; i < numberOfPowers; ++i) {
+    cells.push(POWERS[Math.floor(random() * POWERS.length)]);
   }
 
   // Compléte avec des opérateurs jusqu'à size*size cases

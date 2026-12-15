@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 14/12/2026
-**Phase / tâche actuelle** : Phase F — cases « mur » faites ; multiplication notée « x », indice de longueur affiché d'office
+**Phase / tâche actuelle** : Phase F — murs et puissances (² et ³) faits
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -101,13 +101,15 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 
 ### Phase F — Autres fonctionnalités
 - [ ] Implémentation d'autres opérateurs que les 4 opérateurs usuels
-  (`OPERATORS` + `OPERATOR_TABLE` ; un vrai analyseur pour parenthèses, factorielle, puissance)
+  (`OPERATORS` + `OPERATOR_TABLE` ; un vrai analyseur pour les parenthèses)
   - [ ] Parenthèses
-  - [ ] Factorielle (à limiter aux petits nombres)
-  - [ ] Puissance (penser à plafonner l'exposant)
-  - [ ] Pourcentage (50+10% = 50.1)
+  - [ ] ~~Factorielle (à limiter aux petits nombres)~~ — abandonnée (14/12/2026)
+  - [x] Puissance : seulement carré et cube, cases « ² » / « ³ » (petit 2 ou 3 en haut à droite)
+    (`POWERS` dans `types.ts`, calcul dans `tokenize`, règles `powerAfterNumber` / `operatorAfterPower`,
+    nombre par grille = `powers` dans `GridConfig`, 2 par défaut, à la place de chiffres ;
+    chemin secret : base ≥ 2 et carré ≤ 20², `minPowerBase` / `maxSquareBase` dans `SecretConfig`, règle `reasonablePowerBase`)
+  - [ ] ~~Pourcentage (50+10% = 50.1)~~ — abandonné (14/12/2026)
   - [ ] Valeur absolue
-  - [ ] Inconnues x et y (pour entrainer le calcul littéral, à faire probablement dans un mode à part)
 - [ ] Ajout de cases spéciales (type `Cell`, fonctions de `path.ts`) :
   - [x] Mur : des cases à remplir en noir : pas utilisables.
     Permettrait simplement de varier les affichage : on pourrait ainsi avoir des grilles trouées comme aux mots croisés
@@ -127,6 +129,7 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   comme `seededRandom`, passé à `createPuzzle`), résultat partageable façon Wordle (« Numéroute #12 — trouvé en 1 min 20 »)
 - [ ] Mode « Toutes les solutions » : trouver un maximum d'expressions différentes égales à la cible
   en temps limité (plus proche du Boggle ; se combine avec le score)
+- [ ] Inconnues x et y (pour entrainer le calcul littéral, à faire probablement dans un mode à part)
 
 ### Phase G — Amélioration des graphismes
 - [ ] Rendre le jeu un peu moins basique visuellement

@@ -177,3 +177,47 @@ describe('OPERATOR_TABLE', () => {
     expect(OPERATOR_TABLE[':'].precedence).toBeGreaterThan(OPERATOR_TABLE['-'].precedence);
   });
 });
+
+describe('puissances ² et ³', () => {
+  it('élèvent au carré ou au cube le nombre qui les précède', () => {
+    expect(evaluate('4²')).toEqual(f(16, 1));
+    expect(evaluate('2³')).toEqual(f(8, 1));
+    expect(evaluate('12²')).toEqual(f(144, 1)); // carré : base de plusieurs chiffres permise
+    expect(evaluate('0²')).toEqual(f(0, 1));
+  });
+
+  it('sont calculées avant les opérateurs', () => {
+    expect(evaluate('2x3²')).toEqual(f(18, 1));
+    expect(evaluate('3²+4²')).toEqual(f(25, 1));
+    expect(evaluate('1:2³')).toEqual(f(1, 8));
+    expect(evaluate('10-3²')).toEqual(f(1, 1));
+  });
+
+  it('passent avant le signe initial : -3² = -9', () => {
+    expect(evaluate('-3²')).toEqual(f(-9, 1));
+    expect(evaluate('-2³+1')).toEqual(f(-7, 1));
+  });
+
+  it('cube : la base n’a qu’un chiffre', () => {
+    expect(evaluate('12³')).toBeNull();
+    expect(evaluate('1+12³')).toBeNull();
+  });
+
+  it('refusent une puissance mal placée', () => {
+    expect(evaluate('²')).toBeNull();
+    expect(evaluate('²4')).toBeNull();
+    expect(evaluate('3+²')).toBeNull();
+    expect(evaluate('-²')).toBeNull();
+    expect(evaluate('4²²')).toBeNull();
+    expect(evaluate('4²³')).toBeNull();
+    expect(evaluate('4²3')).toBeNull(); // pas de chiffre juste après une puissance
+  });
+
+  it('tokenize calcule la puissance dans le nombre', () => {
+    expect(tokenize('4²+1')).toEqual([
+      { kind: 'number', value: 16 },
+      { kind: 'operator', operator: '+' },
+      { kind: 'number', value: 1 },
+    ]);
+  });
+});

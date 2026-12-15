@@ -18,6 +18,11 @@ export interface GridConfig {
    * Facultatif : par défaut, autant que la taille de la grille (5 murs en 5 × 5), voir wallCount.
    */
   readonly walls?: number;
+  /**
+   * Nombre de cases puissance (² ou ³, tirées au hasard) placées dans la grille, prises sur la part des chiffres.
+   * 0 : pas de puissances.
+   */
+  readonly powers: number;
 }
 
 /** Nombre de murs d'une grille : `walls`, ou par défaut sa taille (`size`). */
@@ -39,6 +44,10 @@ export interface SecretConfig {
   readonly maxNumberDigits: number;
   /** Nombre maximal d'opérateurs, sans compter le « - » initial (règle 7 de isAllowedNext). */
   readonly maxOperators: number;
+  /** Plus petite base d'une puissance (2 : pas de « 0² » ni de « 1³ », qui ne changent rien au nombre). */
+  readonly minPowerBase: number;
+  /** Plus grande base d'un carré (20 : « 20² » oui, « 21² » non) ; le cube est déjà limité à un chiffre. */
+  readonly maxSquareBase: number;
 }
 
 /** Critères d'une bonne cible (isAcceptableTarget). */
@@ -60,7 +69,7 @@ export interface GameConfig {
 
 /** Réglages actuels du jeu (voir Decisions.md, 11/12/2026 et 12/12/2026). */
 export const DEFAULT_CONFIG: GameConfig = {
-  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS }, // walls non précisé : 5 murs (= size)
-  secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4 },
+  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS, powers: 2 }, // walls non précisé : 5 murs (= size)
+  secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4, minPowerBase: 2, maxSquareBase: 20 },
   target: { limit: 100, maxDenominator: 10 },
 };

@@ -1,5 +1,5 @@
 import type { Cell, Grid, Path, Position, RandomFn } from './types';
-import { isDigit } from './types';
+import { isDigit, isOperator, isPower, POWER_MAX_BASE_DIGITS } from './types';
 import { evaluate } from './expression';
 import type { Fraction } from './fraction';
 import { canExtendPath, cellAt, neighbours, openPositions, pathToExpression } from './path';
@@ -130,15 +130,47 @@ export type NextRule = (ctx: NextContext) => boolean;
 export const startsWithDigitOrSign: NextRule = ({ chars, next }) =>
   chars.length > 0 || isDigit(next) || next === '-';
 
-/** 2. Dernière case (quand `next` sera la case n° `length`) : un chiffre. */
-export const endsWithDigit: NextRule = ({ chars, next, length }) =>
-  chars.length + 1 !== length || isDigit(next);
+/** 2. Dernière case (quand `next` sera la case n° `length`) : un chiffre ou une puissance (« 3+4² »). */
+export const endsWithNumber: NextRule = ({ chars, next, length }) =>
+  chars.length + 1 !== length || isDigit(next) || isPower(next);
 
 /** 3. Après un opérateur (y compris le « - » initial) : un chiffre. */
 export const digitAfterOperator: NextRule = ({ chars, next }) => {
   const last = chars.at(-1);
-  return last === undefined || isDigit(last) || isDigit(next);
+  return last === undefined || !isOperator(last) || isDigit(next);
 };
+
+/**
+ * 3 bis. Une puissance suit un chiffre, dont le nombre n'a pas trop de chiffres pour elle
+ *        (POWER_MAX_BASE_DIGITS : « 12² » oui, « 12³ » non).
+ */
+export const powerAfterNumber: NextRule = ({ chars, next }) =>
+  !isPower(next) || (lastNumberDigits(chars) > 0 && lastNumberDigits(chars) <= POWER_MAX_BASE_DIGITS[next]);
+
+/**
+ * 3 quater. Base d'une puissance jouable en calcul mental : au moins config.secret.minPowerBase (2),
+ *           et au plus config.secret.maxSquareBase (20) pour un carré. Ne vaut que pour le chemin secret :
+ *           le joueur peut utiliser « 1² » ou « 25² ».
+ */
+export const reasonablePowerBase: NextRule = ({ chars, next, config }) => {
+  if (!isPower(next)) return true;
+  const base = Number(chars.slice(chars.length - lastNumberDigits(chars)).join(''));
+  if (base < config.secret.minPowerBase) return false;
+  return next !== '²' || base <= config.secret.maxSquareBase;
+};
+
+/** 3 ter. Après une puissance : un opérateur (« 4²3 » et « 4²² » sont invalides). */
+export const operatorAfterPower: NextRule = ({ chars, next }) => {
+  const last = chars.at(-1);
+  return last === undefined || !isPower(last) || isOperator(next);
+};
+
+/** Nombre de chiffres consécutifs à la fin de `chars` (0 si la dernière case n'est pas un chiffre). */
+function lastNumberDigits(chars: readonly Cell[]): number {
+  let count = 0;
+  for (let k = chars.length - 1; k >= 0 && isDigit(chars[k]); --k) ++count;
+  return count;
+}
 
 /**
  * 4. Après un « 0 » qui commence un nombre (en première position, ou juste après un opérateur) :
@@ -156,19 +188,16 @@ export const noZeroAfterDivision: NextRule = ({ chars, next }) =>
 
 /** 6. Pas plus de config.secret.maxNumberDigits chiffres consécutifs (par défaut 2 : « 12 » oui, « 123 » non). */
 export const maxNumberDigits: NextRule = ({ chars, next, config }) => {
-  if (!isDigit(next)) return true;
-  let digitsInLastNumber = 0;
-  for (let k = chars.length - 1; k >= 0 && isDigit(chars[k]); --k) ++digitsInLastNumber;
-  return digitsInLastNumber < config.secret.maxNumberDigits;
+  return !isDigit(next) || lastNumberDigits(chars) < config.secret.maxNumberDigits;
 };
 
 /**
  * 7. Pas plus de config.secret.maxOperators opérateurs dans le chemin ; le « - » initial est un signe
- *    et ne compte pas (avec 4 : « -1+2-3x4:5 » en a 4, autorisé).
+ *    et ne compte pas (avec 4 : « -1+2-3x4:5 » en a 4, autorisé). Les puissances ne comptent pas.
  */
 export const maxOperators: NextRule = ({ chars, next, config }) => {
-  if (isDigit(next) || chars.length === 0) return true;
-  const operators = chars.slice(1).filter((c) => !isDigit(c)).length;
+  if (!isOperator(next) || chars.length === 0) return true;
+  const operators = chars.slice(1).filter(isOperator).length;
   return operators < config.secret.maxOperators;
 };
 
@@ -179,8 +208,11 @@ export const maxOperators: NextRule = ({ chars, next, config }) => {
  */
 export const NEXT_RULES: readonly NextRule[] = [
   startsWithDigitOrSign,
-  endsWithDigit,
+  endsWithNumber,
   digitAfterOperator,
+  powerAfterNumber,
+  reasonablePowerBase,
+  operatorAfterPower,
   noLeadingZero,
   noZeroAfterDivision,
   maxNumberDigits,
@@ -215,8 +247,8 @@ export interface SecretContext {
 /** Vérification du chemin secret complet : vrai s'il convient. */
 export type SecretCheck = (ctx: SecretContext) => boolean;
 
-/** Au moins un opérateur, sans compter le « - » initial (« -12 » ne convient pas). */
-export const hasOperator: SecretCheck = ({ chars }) => chars.slice(1).some((c) => !isDigit(c));
+/** Au moins un opérateur, sans compter le « - » initial ni les puissances (« -12 » et « 4² » ne conviennent pas). */
+export const hasOperator: SecretCheck = ({ chars }) => chars.slice(1).some(isOperator);
 
 /** Sa valeur est une bonne cible : isAcceptableTarget (de './target'), avec config.target. */
 export const isGoodTarget: SecretCheck = ({ grid, value, config }) =>

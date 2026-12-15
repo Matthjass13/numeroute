@@ -134,7 +134,7 @@ describe('pickSecretPath (cas difficiles pour un tirage au hasard)', () => {
  * Grille d'une seule ligne contenant chaque symbole une fois.
  * isAllowedNext ne vérifie pas le voisinage : on peut donc enchaîner n'importe quelles cases.
  */
-const SYMBOLS = ['0', '1', '5', '+', '-', 'x', ':'] as const;
+const SYMBOLS = ['0', '1', '5', '+', '-', 'x', ':', '²', '³'] as const;
 const LINE: Grid = [[...SYMBOLS]];
 const at = (symbol: (typeof SYMBOLS)[number]): Position => ({ row: 0, col: SYMBOLS.indexOf(symbol) });
 const pathOf = (...symbols: (typeof SYMBOLS)[number][]): Path => symbols.map(at);
@@ -213,6 +213,51 @@ describe('isAllowedNext', () => {
     // Le « - » initial est un signe : ici 3 opérateurs seulement.
     const signed = pathOf('-', '1', '+', '1', '-', '1', 'x', '1');
     expect(isAllowedNext(LINE, signed, at(':'), 20)).toBe(true);
+  });
+});
+
+describe('isAllowedNext : puissances', () => {
+  it('une puissance suit un chiffre', () => {
+    expect(isAllowedNext(LINE, pathOf('5'), at('²'), 5)).toBe(true);
+    expect(isAllowedNext(LINE, pathOf('5'), at('³'), 5)).toBe(true);
+    expect(isAllowedNext(LINE, [], at('²'), 5)).toBe(false);
+    expect(isAllowedNext(LINE, pathOf('-'), at('²'), 5)).toBe(false);
+    expect(isAllowedNext(LINE, pathOf('5', '+'), at('²'), 5)).toBe(false);
+    expect(isAllowedNext(LINE, pathOf('5', '²'), at('³'), 5)).toBe(false);
+  });
+
+  it('carré d’un nombre à 2 chiffres permis, cube non', () => {
+    expect(isAllowedNext(LINE, pathOf('1', '5'), at('²'), 5)).toBe(true);
+    expect(isAllowedNext(LINE, pathOf('1', '5'), at('³'), 5)).toBe(false);
+    expect(isAllowedNext(LINE, pathOf('1', '+', '5'), at('³'), 5)).toBe(true);
+  });
+
+  it('base d’au moins 2 (minPowerBase), carré jusqu’à 20 (maxSquareBase)', () => {
+    expect(isAllowedNext(LINE, pathOf('1'), at('²'), 5)).toBe(false); // 1²
+    expect(isAllowedNext(LINE, pathOf('0'), at('³'), 5)).toBe(false); // 0³
+    expect(isAllowedNext(LINE, pathOf('1', '0'), at('²'), 5)).toBe(true); // 10²
+    expect(isAllowedNext(LINE, pathOf('1', '5'), at('²'), 5)).toBe(true); // 15²
+    expect(isAllowedNext(LINE, pathOf('5', '0'), at('²'), 5)).toBe(false); // 50² > 20²
+    expect(isAllowedNext(LINE, pathOf('5', '1'), at('²'), 5)).toBe(false); // 51²
+    const config: GameConfig = { ...DEFAULT_CONFIG, secret: { ...DEFAULT_CONFIG.secret, minPowerBase: 0, maxSquareBase: 99 } };
+    expect(isAllowedNext(LINE, pathOf('1'), at('²'), 5, config)).toBe(true);
+    expect(isAllowedNext(LINE, pathOf('5', '0'), at('²'), 5, config)).toBe(true);
+  });
+
+  it('après une puissance : un opérateur', () => {
+    expect(isAllowedNext(LINE, pathOf('5', '²'), at('+'), 5)).toBe(true);
+    expect(isAllowedNext(LINE, pathOf('5', '²'), at('-'), 5)).toBe(true);
+    expect(isAllowedNext(LINE, pathOf('5', '²'), at('1'), 5)).toBe(false);
+  });
+
+  it('le chemin peut finir par une puissance', () => {
+    expect(isAllowedNext(LINE, pathOf('1', '+', '5'), at('²'), 4)).toBe(true);
+  });
+
+  it('les puissances ne comptent pas comme opérateurs (maxOperators)', () => {
+    const config: GameConfig = { ...DEFAULT_CONFIG, secret: { ...DEFAULT_CONFIG.secret, maxOperators: 1 } };
+    expect(isAllowedNext(LINE, pathOf('5', '²'), at('+'), 5, config)).toBe(true);
+    expect(isAllowedNext(LINE, pathOf('5', '²', '+', '1'), at('x'), 7, config)).toBe(false);
   });
 });
 
@@ -353,5 +398,21 @@ describe('réglages du chemin secret (config.secret)', () => {
       const operators = path!.slice(1).filter((p) => !/[0-9]/.test(MOCKUP_GRID[p.row][p.col]));
       expect(operators).toHaveLength(1);
     }
+  });
+});
+
+describe('isAcceptableSecret : puissances', () => {
+  const grid: Grid = [
+    ['4', '²'],
+    ['3', '+'],
+  ];
+  const p = (...cells: [number, number][]): Path => cells.map(([row, col]) => ({ row, col }));
+
+  it('une puissance seule ne suffit pas : il faut un opérateur', () => {
+    expect(isAcceptableSecret(grid, p([0, 0], [0, 1]))).toBe(false); // 4² = 16
+  });
+
+  it('accepte un chemin avec puissance et opérateur', () => {
+    expect(isAcceptableSecret(grid, p([0, 0], [0, 1], [1, 1], [1, 0]))).toBe(true); // 4²+3 = 19
   });
 });
