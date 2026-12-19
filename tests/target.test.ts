@@ -90,4 +90,14 @@ describe('réglages de la cible (config.target)', () => {
     expect(isAcceptableTarget(GRID, f(7, 2), config)).toBe(true);
     expect(isAcceptableTarget(GRID, f(7, 3), config)).toBe(false);
   });
+
+  it('negatives faux : cibles positives seulement, 0 compris ; permises par défaut', () => {
+    const positive = { limit: 20, maxDenominator: 2, negatives: false };
+    expect(isAcceptableTarget(GRID, f(-7, 2), { limit: 20, maxDenominator: 2 })).toBe(true);
+    expect(isAcceptableTarget(GRID, f(-7, 2), positive)).toBe(false);
+    expect(isAcceptableTarget(GRID, f(7, 2), positive)).toBe(true);
+    expect(isAcceptableTarget(GRID, f(0), { ...positive, negatives: true })).toBe(
+      isAcceptableTarget(GRID, f(0), positive),
+    );
+  });
 });

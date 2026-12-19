@@ -35,10 +35,12 @@ export function isTrivialTarget(grid: Grid, target: Fraction): boolean {
  * Vrai si `target` est une bonne cible pour la grille (réglages : `config`, voir TargetConfig) :
  * - -limit ≤ numérateur ≤ limit (par défaut -100 ≤ numérateur ≤ 100, donc aussi -100 ≤ target ≤ 100) ;
  * - dénominateur ≤ maxDenominator (par défaut 10 ; les entiers ont den = 1) ;
+ * - positive (0 compris) si negatives est faux ;
  * - pas triviale (isTrivialTarget).
  */
 export function isAcceptableTarget(grid: Grid, target: Fraction, config: TargetConfig = DEFAULT_CONFIG.target): boolean {
   if(Math.abs(target.num) > config.limit) return false;
   if(target.den > config.maxDenominator) return false;
+  if(config.negatives === false && target.num < 0) return false;
   return !isTrivialTarget(grid, target);
 }

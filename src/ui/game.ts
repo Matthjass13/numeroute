@@ -21,6 +21,8 @@ import { isPower, isWall, POWER_EXPONENT, type Cell, type Position } from '../lo
 import { createTrace, drawTrace } from './trace';
 import { formatExpression, showValue } from './format';
 import type { Screen } from './screens';
+import { loadSettings } from './settings';
+import { settingsToConfig } from '../logic/settings';
 
 /*
  * Écran de jeu : affichage, toucher / souris et minuteurs.
@@ -78,7 +80,7 @@ export const mountGame: Screen = (root, navigate) => {
     window.clearInterval(revealTimer);
     dragging = false;
     try {
-      state = newGame(createPuzzle());
+      state = newGame(createPuzzle(settingsToConfig(loadSettings())));
     } catch (error) {
       state = undefined;
       showError(error);

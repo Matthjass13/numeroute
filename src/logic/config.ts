@@ -71,8 +71,10 @@ export interface TargetConfig {
    * Pour un entier, c'est la cible elle-même ; pour une fraction, ça évite les « 273/8 ».
    */
   readonly limit: number;
-  /** Dénominateur maximal d'une cible fractionnaire (« fraction pas trop compliquée »). */
+  /** Dénominateur maximal d'une cible fractionnaire (« fraction pas trop compliquée ») ; 1 : cibles entières seulement. */
   readonly maxDenominator: number;
+  /** Faux : cibles positives seulement (0 compris). Facultatif : cibles négatives permises par défaut. */
+  readonly negatives?: boolean;
 }
 
 export interface GameConfig {

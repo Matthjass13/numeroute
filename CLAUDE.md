@@ -39,9 +39,11 @@ src/
     puzzle.ts     #   création d'une énigme (grille + chemin secret + cible) selon un GameConfig
     game.ts       #   état d'une partie et actions du joueur (tracer, gagner, indice, abandon)
     hints.ts      #   liste des indices HINTS (texte + cases marquées)
+    settings.ts   #   paramètres du joueur, niveaux LEVELS, levelOf, settingsToConfig, parseSettings
   ui/             # Affichage, écrans, styles et gestion du toucher
     screens.ts    #   navigation entre écrans (type Screen, adresse #menu / #jeu), sans framework
     menu.ts       #   menu principal
+    settings.ts   #   écran Paramètres, loadSettings (localStorage)
     game.ts       #   écran de jeu : DOM, toucher / souris, minuteurs (appelle logic/game.ts)
     trace.ts      #   tracé SVG du chemin
     format.ts     #   affichage des valeurs (fractions) et des expressions
@@ -83,7 +85,9 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 - Tout push sur `main` déclenche le déploiement sur GitHub Pages (https://matthjass13.github.io/numeroute/)
 
 ## Où modifier quoi
-- **Réglage, niveau de difficulté** : `GameConfig` dans `src/logic/config.ts` (un niveau = un `GameConfig`).
+- **Réglage, niveau de difficulté** : `GameConfig` dans `src/logic/config.ts` (réglages par défaut).
+  Niveaux et réglages proposés au joueur : `LEVELS`, `Settings`, `SETTING_RANGES` et `settingsToConfig` (`logic/settings.ts`) ;
+  un nouveau réglage à l'écran = un champ dans `Settings` (+ `parseSettings`) et dans le formulaire de `ui/settings.ts`.
 - **Opérateur binaire** : `OPERATORS` (`types.ts`) + une entrée dans `OPERATOR_TABLE` (`expression.ts`).
   Puissances (² ³) : `POWERS`, `POWER_EXPONENT`, `POWER_MAX_BASE_DIGITS` (`types.ts`),
   calculées par l'analyseur (`Parser.parseFactor`), nombre par grille = `powers` dans `GridConfig`.

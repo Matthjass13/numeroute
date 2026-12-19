@@ -7,8 +7,8 @@
  * ramène à l'écran précédent, et un rechargement de la page garde l'écran courant.
  */
 
-/** Noms des écrans, utilisés aussi dans l'adresse (#menu, #jeu). */
-export type ScreenName = 'menu' | 'jeu';
+/** Noms des écrans, utilisés aussi dans l'adresse (#menu, #jeu, #parametres). */
+export type ScreenName = 'menu' | 'jeu' | 'parametres';
 
 /** Change d'écran (ajoute une entrée dans l'historique du navigateur). */
 export type Navigate = (screen: ScreenName) => void;

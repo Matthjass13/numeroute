@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 19/12/2026
-**Phase / tâche actuelle** : Phase E — routeur et menu minimal faits, prochaine étape : écran Paramètres
+**Phase / tâche actuelle** : Phase E — menu et Paramètres faits (reste : cases hexagonales, à part)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -88,20 +88,23 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 ### Phase E — Autres écrans
 - [x] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans
   (non : routeur maison `ui/screens.ts`, voir `Decisions.md` du 19/12/2026)
-- [ ] Écrans envisagés :
-  - [ ] Menu principal (choix du mode). Il contiendrait des boutons vers les autres pages
-    - [x] Version minimale (`ui/menu.ts`) : titre et bouton « Jouer » ; bouton « Menu » sur l'écran de jeu
+- [x] Écrans envisagés :
+  - [x] Menu principal (choix du mode). Il contiendrait des boutons vers les autres pages
+    (`ui/menu.ts` : « Jouer », « Paramètres », niveau courant affiché ; bouton « Menu » sur les autres écrans)
   - [x] Mode normal (MVP actuel, génération d'une partie aléatoire correspondant aux paramètres définis)
-    (écran `#jeu` ; les paramètres viendront avec l'écran Paramètres)
-  - [ ] Paramètres. Possibilité de gérer chaque paramètre manuellement, ou alors de définir un niveau de difficulté qui changerait automatiquement les paramètres :
-    - [ ] Niveaux de difficulté par niveau scolaire, dans les paramètres, par exemple :
-      - débutant : seulement + et -, cibles entières positives ;
-      - intermédiaire : + - x :, cibles entières ;
-      - avancé : nombres négatifs et fractions.
-      (un niveau = un `GameConfig`, voir `src/logic/config.ts` ; « cibles entières / positives » demandera
-      de nouveaux réglages dans `TargetConfig`, vérifiés par `isAcceptableTarget`)
-    - [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`). Peut-être en faire un paramètre propre booléen ?
-  - [ ] Prévoir de la place pour de futurs boutons (cf phases T et D)
+    (écran `#jeu`, énigme créée avec `settingsToConfig(loadSettings())`)
+  - [x] Paramètres (`ui/settings.ts`, logique dans `logic/settings.ts`, enregistrés dans `localStorage`).
+    Possibilité de gérer chaque paramètre manuellement, ou alors de définir un niveau de difficulté qui changerait automatiquement les paramètres :
+    - [x] Niveaux de difficulté (`LEVELS`), qui fixent opérateurs, puissances et type de cibles :
+      - débutant : + et - seulement, pas de puissance, cibles entières positives (0 compris) ;
+      - intermédiaire : + - x :, 2 puissances, cibles entières (négatives permises) ;
+      - avancé : tout, 2 puissances, fractions et négatifs (le jeu d'avant, niveau par défaut).
+      Murs (0 à 8) et parenthèses (0 à 2) indépendants du niveau. Le niveau n'est pas enregistré :
+      il est retrouvé à partir des réglages (`levelOf`), « Personnalisé » si aucun ne correspond.
+      Cibles : `negatives` (nouveau) et `maxDenominator` = 1 pour les cibles entières, dans `TargetConfig`.
+  - [x] Prévoir de la place pour de futurs boutons (cf phases T et D) : `.menu-buttons` dans `ui/menu.ts`
+- [ ] Cases hexagonales au lieu de carrées : à traiter à part plus tard, pas comme simple réglage de l'écran Paramètres
+  (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`, affichage de la grille)
 
 
 ### Phase F — Autres fonctionnalités

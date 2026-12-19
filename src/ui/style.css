@@ -251,3 +251,71 @@ body {
   font-size: 1.2rem;
   cursor: pointer;
 }
+
+.current-level {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Écran Paramètres */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding-top: 24px;
+}
+
+.settings h1 {
+  margin: 0;
+  text-align: center;
+}
+
+.settings fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+
+.settings legend {
+  padding: 0 6px;
+  font-weight: bold;
+}
+
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+}
+
+.settings input[type='radio'],
+.settings input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+/* « Personnalisé » grisé tant qu'il n'est pas le niveau courant */
+.settings label:has(input:disabled:not(:checked)) {
+  color: var(--text-muted);
+}
+
+.settings .operators {
+  display: flex;
+  justify-content: space-around;
+}
+
+.settings .operator {
+  font-size: 1.4rem;
+}
+
+.settings .setting select {
+  margin-left: auto;
+  min-width: 60px;
+  padding: 4px;
+  font-size: 1rem;
+}
