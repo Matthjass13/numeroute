@@ -1,4 +1,9 @@
 import './ui/style.css';
 import { mountGame } from './ui/game';
+import { mountMenu } from './ui/menu';
+import { startScreens } from './ui/screens';
 
-mountGame(document.querySelector<HTMLDivElement>('#app')!);
+startScreens(document.querySelector<HTMLDivElement>('#app')!, {
+  menu: mountMenu,
+  jeu: mountGame,
+});

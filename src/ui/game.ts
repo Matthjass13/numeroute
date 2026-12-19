@@ -20,6 +20,7 @@ import { cellAt, pathToExpression } from '../logic/path';
 import { isPower, isWall, POWER_EXPONENT, type Cell, type Position } from '../logic/types';
 import { createTrace, drawTrace } from './trace';
 import { formatExpression, showValue } from './format';
+import type { Screen } from './screens';
 
 /*
  * Écran de jeu : affichage, toucher / souris et minuteurs.
@@ -41,7 +42,7 @@ function cellClasses(symbol: Cell): string[] {
   return ['cell'];
 }
 
-export function mountGame(root: HTMLElement): void {
+export const mountGame: Screen = (root, navigate) => {
   root.innerHTML = `
     <main class="game">
       <div class="target" aria-label="Nombre à trouver"></div>
@@ -52,6 +53,7 @@ export function mountGame(root: HTMLElement): void {
         <button class="hint" type="button">Indice</button>
         <button class="reveal" type="button">Solution</button>
         <button class="new-game" type="button">Rejouer</button>
+        <button class="back" type="button">Menu</button>
       </div>
     </main>
   `;
@@ -232,6 +234,7 @@ export function mountGame(root: HTMLElement): void {
   });
   revealBtn.addEventListener('click', revealSolution);
   newGameBtn.addEventListener('click', start);
+  root.querySelector<HTMLButtonElement>('.back')!.addEventListener('click', () => navigate('menu'));
 
   function showError(error: unknown): void {
     const message = error instanceof Error ? error.message : String(error);
@@ -246,4 +249,10 @@ export function mountGame(root: HTMLElement): void {
   }
 
   start();
-}
+
+  // En quittant l'écran : arrêt des minuteurs (tracé raté, animation de la solution)
+  return () => {
+    window.clearTimeout(clearTimer);
+    window.clearInterval(revealTimer);
+  };
+};

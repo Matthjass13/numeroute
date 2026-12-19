@@ -40,6 +40,8 @@ src/
     game.ts       #   état d'une partie et actions du joueur (tracer, gagner, indice, abandon)
     hints.ts      #   liste des indices HINTS (texte + cases marquées)
   ui/             # Affichage, écrans, styles et gestion du toucher
+    screens.ts    #   navigation entre écrans (type Screen, adresse #menu / #jeu), sans framework
+    menu.ts       #   menu principal
     game.ts       #   écran de jeu : DOM, toucher / souris, minuteurs (appelle logic/game.ts)
     trace.ts      #   tracé SVG du chemin
     format.ts     #   affichage des valeurs (fractions) et des expressions
@@ -93,6 +95,8 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 - **Forme de la grille, cases spéciales** (murs, hexagones) : passer par `path.ts` (`cellAt`, `isInside`, `isOpen`, `neighbours`,
   `allPositions`, `openPositions`), seul endroit qui sait comment la grille est faite ; le type `Cell` est dans `types.ts`.
   Murs : `WALL` / `isWall` (`types.ts`), nombre réglé par `walls` dans `GridConfig` (par défaut la taille), classe CSS `wall`.
+- **Nouvel écran** : une fonction `Screen` (remplit `root`, renvoie son nettoyage : minuteurs…) dans `src/ui/`,
+  son nom dans `ScreenName` (`screens.ts`), son entrée dans `main.ts`, un bouton dans `.menu-buttons` (`menu.ts`).
 - **Mode de jeu, score** : actions du joueur dans `logic/game.ts` ; `createPuzzle(config, random)` pour une énigme
   reproductible (même graine → même énigme).
 

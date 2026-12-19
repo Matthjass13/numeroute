@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
-**Date de dernière mise à jour** : 15/12/2026
-**Phase / tâche actuelle** : Phase F — murs, puissances et parenthèses faits
+**Date de dernière mise à jour** : 19/12/2026
+**Phase / tâche actuelle** : Phase E — routeur et menu minimal faits, prochaine étape : écran Paramètres
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -54,8 +54,8 @@ Logique du jeu (moi), ordre conseillé — faire passer les tests de chaque fich
 - [x] Bouton « Voir la solution » quand le joueur abandonne : animation du chemin secret case par case
   (bouton « Solution » ; une case toutes les 350 ms, puis l'expression écrite sous la grille ; partie terminée, indices désactivés)
 
-### Phase D — Débogage
-- [ ] Résoudre les bugs dans BUGS.md.
+### Phase D — Débogage ✅
+- [x] Résoudre les bugs dans BUGS.md.
   - [x] Bug n° 1 (option D, valeurs en fractions exactes) :
     - [x] `fraction.ts` : `gcd`, `makeFraction`, `fromInteger`, `add`, `subtract`, `multiply`, `divide`, `equals` (tests `fraction.test.ts`)
     - [x] `expression.ts` : adapter `evaluate`, `applyOperator`, `isTargetReached` aux fractions (tests `expression.test.ts`)
@@ -86,21 +86,26 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 - [x] (14/12/2026) Ordre des indices : longueur (affichée d'office, `FREE_HINTS`), zone, départ, arrivée ; multiplication notée « x »
 
 ### Phase E — Autres écrans
-- [ ] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans
+- [x] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans
+  (non : routeur maison `ui/screens.ts`, voir `Decisions.md` du 19/12/2026)
 - [ ] Écrans envisagés :
-  - [ ] Menu principal (choix du mode)
-  - [ ] Jeu (MVP)
-  - [ ] Paramètres
-  - [ ] Autres modes (voir Phase T)
-- [ ] Niveaux de difficulté par niveau scolaire, dans les paramètres, par exemple :
-  - débutant : seulement + et -, cibles entières positives ;
-  - intermédiaire : + - X :, cibles entières ;
-  - avancé : nombres négatifs et fractions.
-  (un niveau = un `GameConfig`, voir `src/logic/config.ts` ; « cibles entières / positives » demandera
-  de nouveaux réglages dans `TargetConfig`, vérifiés par `isAcceptableTarget`)
+  - [ ] Menu principal (choix du mode). Il contiendrait des boutons vers les autres pages
+    - [x] Version minimale (`ui/menu.ts`) : titre et bouton « Jouer » ; bouton « Menu » sur l'écran de jeu
+  - [x] Mode normal (MVP actuel, génération d'une partie aléatoire correspondant aux paramètres définis)
+    (écran `#jeu` ; les paramètres viendront avec l'écran Paramètres)
+  - [ ] Paramètres. Possibilité de gérer chaque paramètre manuellement, ou alors de définir un niveau de difficulté qui changerait automatiquement les paramètres :
+    - [ ] Niveaux de difficulté par niveau scolaire, dans les paramètres, par exemple :
+      - débutant : seulement + et -, cibles entières positives ;
+      - intermédiaire : + - x :, cibles entières ;
+      - avancé : nombres négatifs et fractions.
+      (un niveau = un `GameConfig`, voir `src/logic/config.ts` ; « cibles entières / positives » demandera
+      de nouveaux réglages dans `TargetConfig`, vérifiés par `isAcceptableTarget`)
+    - [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`). Peut-être en faire un paramètre propre booléen ?
+  - [ ] Prévoir de la place pour de futurs boutons (cf phases T et D)
+
 
 ### Phase F — Autres fonctionnalités
-- [ ] Implémentation d'autres opérateurs que les 4 opérateurs usuels
+- [x] Implémentation d'autres opérateurs que les 4 opérateurs usuels
   (`OPERATORS` + `OPERATOR_TABLE`)
   - [x] Parenthèses : cases « ( » / « ) », analyseur récursif dans `expression.ts` (imbrication, puissance d'un groupe,
     signe après « ( » permis ; multiplication sous-entendue refusée) ; chemin secret : un seul niveau, groupe avec opérateur,
@@ -108,37 +113,36 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
     - [x] Plus fréquentes dans les solutions : `pickPreferredSecret` (`puzzle.ts`) cherche d'abord un chemin avec parenthèses
       (`requireParentheses`) ; environ 7 % des énigmes en 4 × 4, 11 % en 5 × 5 (contre 5 % et 1,5 %), jamais en 3 × 3
     - [x] Solution : pas de nombre 0 (« 7+0 », « 3x0 ») ni de « -( » (`noZeroNumber`, `openParenPlacement`)
-  - [ ] ~~Factorielle (à limiter aux petits nombres)~~ — abandonnée (14/12/2026)
+  - [x] ~~Factorielle (à limiter aux petits nombres)~~ — abandonnée (14/12/2026)
   - [x] Puissance : seulement carré et cube, cases « ² » / « ³ » (petit 2 ou 3 en haut à droite)
     (`POWERS` dans `types.ts`, calcul dans `tokenize`, règles `powerAfterNumber` / `operatorAfterPower`,
     nombre par grille = `powers` dans `GridConfig`, 2 par défaut, à la place de chiffres ;
     chemin secret : base ≥ 2 et carré ≤ 20², `minPowerBase` / `maxSquareBase` dans `SecretConfig`, règle `reasonablePowerBase`)
-  - [ ] ~~Pourcentage (50+10% = 50.1)~~ — abandonné (14/12/2026)
-  - [ ] Valeur absolue
-- [ ] Ajout de cases spéciales (type `Cell`, fonctions de `path.ts`) :
+  - [x] ~~Pourcentage (50+10% = 50.1)~~ — abandonné (14/12/2026)
+- [x] Ajout de cases spéciales (type `Cell`, fonctions de `path.ts`) :
   - [x] Mur : des cases à remplir en noir : pas utilisables.
     Permettrait simplement de varier les affichage : on pourrait ainsi avoir des grilles trouées comme aux mots croisés
     (`WALL` / `isWall` dans `types.ts` ; `isOpen`, `openPositions` et `neighbours` sans murs dans `path.ts` ;
     nombre de murs = `walls` dans `GridConfig`, par défaut la taille de la grille ; placés au hasard par `generateGrid`)
-- [ ] Considérer la pertinence d'utiliser des cases hexagonales au lieu de carrées (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`)
 - [ ] Ajout d'un chronomètre ou d'un minuteur
 - [ ] Ajout de gestion du score : chaque case utilisée rapporte un point
   - [ ] Bonus : chemin utilisant les 4 opérateurs, chemin plus long que la solution secrète…
-- [ ] Conception d'un mode multi-joueur (à réfléchir ; le défi du jour de la Phase T en est une version sans serveur)
 - [ ] Après avoir fait quelques parties, génération d'un historique avec l'expression trouvée et le résultat à viser
 
-### Phase T — Autres modes de jeu
-- [ ] Mode « Tetris » : quand le joueur trouve une solution, les cases sélectionnées disparaissent.
+### Phase T — Mode Tetris
+- [ ] Quand le joueur trouve une solution, les cases sélectionnées disparaissent.
   Les cases au dessus tombent et le joueur doit trouver la prochaine valeur dans le tableau partiel.
-- [ ] Défi du jour : même grille pour tout le monde chaque jour (générateur aléatoire initialisé avec la date,
-  comme `seededRandom`, passé à `createPuzzle`), résultat partageable façon Wordle (« Numéroute #12 — trouvé en 1 min 20 »)
-- [ ] Mode « Toutes les solutions » : trouver un maximum d'expressions différentes égales à la cible
-  en temps limité (plus proche du Boggle ; se combine avec le score)
-- [ ] Inconnues x et y (pour entrainer le calcul littéral, à faire probablement dans un mode à part)
+- [ ] Ajouter un bouton sur l'écran principal qui mène vers ce mode de jeu
+
+### Phase D — Mode défi du jour
+- [ ] même grille pour tout le monde chaque jour (générateur aléatoire initialisé avec la date,
+  comme `seededRandom`, passé à `createPuzzle`), résultat partageable façon Wordle (« Numéroute #12 — trouvé en 1 min 20 ») Les défis prendraient des configurations de difficulté élevées.
+- [ ] Ajouter un bouton sur l'écran principal qui mène vers ce mode de jeu
 
 ### Phase G — Amélioration des graphismes
 - [ ] Rendre le jeu un peu moins basique visuellement
   - [ ] Ajouter un peu de couleur
+  - [ ] Augmenter la taille de police des caractères dans les cases
 - [ ] Ajouter de petites animations comme par exemple en cas de chemin trouvé.
 - [ ] Accessibilité daltonisme : ne pas reposer que sur rouge / vert (ajouter ✓ / ✗ ou une icône)
 
