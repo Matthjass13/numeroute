@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FREE_HINTS,
   HINTS,
   endHint,
+  hintsFor,
   hintTexts,
-  lengthHint,
   marksAt,
   rectangleHint,
   startHint,
@@ -24,16 +23,20 @@ const SECRET = [
 const PUZZLE: Puzzle = { grid: MOCKUP_GRID, target: { num: 36, den: 1 }, secret: SECRET };
 
 /** Liste fixe pour les tests de hintTexts / marksAt, indépendante de l'ordre choisi dans HINTS. */
-const THREE: Hint[] = [startHint, endHint, lengthHint];
+const THREE: Hint[] = [startHint, endHint, rectangleHint];
 
 describe('HINTS', () => {
-  it('donne longueur, zone, départ puis arrivée', () => {
-    expect(HINTS).toEqual([lengthHint, rectangleHint, startHint, endHint]);
+  it('donne zone, départ puis arrivée (la longueur n’est plus un indice)', () => {
+    expect(HINTS).toEqual([rectangleHint, startHint, endHint]);
   });
+});
 
-  it('la longueur est donnée d’office, dès le début', () => {
-    expect(FREE_HINTS).toBe(1);
-    expect(HINTS.slice(0, FREE_HINTS)).toEqual([lengthHint]);
+describe('hintsFor', () => {
+  it('ne garde que les indices permis par les réglages, dans l’ordre de HINTS', () => {
+    expect(hintsFor({ zone: true, startEnd: true })).toEqual([rectangleHint, startHint, endHint]);
+    expect(hintsFor({ zone: false, startEnd: true })).toEqual([startHint, endHint]);
+    expect(hintsFor({ zone: true, startEnd: false })).toEqual([rectangleHint]);
+    expect(hintsFor({ zone: false, startEnd: false })).toEqual([]);
   });
 });
 
@@ -44,7 +47,7 @@ describe('hintTexts', () => {
     expect(hintTexts(PUZZLE, 3, THREE)).toEqual([
       'Départ : case orange',
       'Arrivée : case violette',
-      'Longueur : 3 cases',
+      'Zone : la solution évite les cases barrées',
     ]);
   });
 });
@@ -55,7 +58,8 @@ describe('marksAt', () => {
     expect(marksAt(PUZZLE, 1, SECRET[0], THREE)).toEqual(['start']);
     expect(marksAt(PUZZLE, 1, SECRET[2], THREE)).toEqual([]);
     expect(marksAt(PUZZLE, 2, SECRET[2], THREE)).toEqual(['end']);
-    expect(marksAt(PUZZLE, 3, { row: 4, col: 4 }, THREE)).toEqual([]);
+    expect(marksAt(PUZZLE, 2, { row: 4, col: 4 }, THREE)).toEqual([]);
+    expect(marksAt(PUZZLE, 3, { row: 4, col: 4 }, THREE)).toEqual(['outside']); // hors de la zone
   });
 
   it('cumule les marques de plusieurs indices sur une même case', () => {
@@ -64,8 +68,8 @@ describe('marksAt', () => {
   });
 
   it('suit l’ordre de la liste d’indices donnée', () => {
-    const custom: Hint[] = [lengthHint, startHint];
-    expect(hintTexts(PUZZLE, 1, custom)).toEqual(['Longueur : 3 cases']);
+    const custom: Hint[] = [endHint, startHint];
+    expect(hintTexts(PUZZLE, 1, custom)).toEqual(['Arrivée : case violette']);
     expect(marksAt(PUZZLE, 1, SECRET[0], custom)).toEqual([]);
     expect(marksAt(PUZZLE, 2, SECRET[0], custom)).toEqual(['start']);
   });

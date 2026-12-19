@@ -326,3 +326,9 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 10px 12px;
 }
+
+/* Longueur de la solution, juste sous la cible */
+.game .length {
+  margin-top: -20px;
+  font-size: 1.1rem;
+}

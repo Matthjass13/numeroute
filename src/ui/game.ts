@@ -15,7 +15,7 @@ import {
   visitCell,
   type GameState,
 } from '../logic/game';
-import { hintTexts, marksAt } from '../logic/hints';
+import { hintsFor, hintTexts, marksAt } from '../logic/hints';
 import { cellAt, pathToExpression } from '../logic/path';
 import { isPower, isWall, POWER_EXPONENT, type Cell, type Position } from '../logic/types';
 import { createTrace, drawTrace } from './trace';
@@ -48,6 +48,7 @@ export const mountGame: Screen = (root, navigate) => {
   root.innerHTML = `
     <main class="game">
       <div class="target" aria-label="Nombre à trouver"></div>
+      <div class="length"></div>
       <div class="result" aria-live="polite">?</div>
       <div class="grid"></div>
       <ul class="hints" aria-live="polite"></ul>
@@ -60,6 +61,7 @@ export const mountGame: Screen = (root, navigate) => {
     </main>
   `;
   const targetEl = root.querySelector<HTMLDivElement>('.target')!;
+  const lengthEl = root.querySelector<HTMLDivElement>('.length')!;
   const resultEl = root.querySelector<HTMLDivElement>('.result')!;
   const gridEl = root.querySelector<HTMLDivElement>('.grid')!;
   const hintsEl = root.querySelector<HTMLUListElement>('.hints')!;
@@ -80,7 +82,8 @@ export const mountGame: Screen = (root, navigate) => {
     window.clearInterval(revealTimer);
     dragging = false;
     try {
-      state = newGame(createPuzzle(settingsToConfig(loadSettings())));
+      const config = settingsToConfig(loadSettings());
+      state = newGame(createPuzzle(config), hintsFor(config.hints));
     } catch (error) {
       state = undefined;
       showError(error);
@@ -88,6 +91,7 @@ export const mountGame: Screen = (root, navigate) => {
     }
     resultEl.classList.remove('error');
     showValue(targetEl, state.target);
+    lengthEl.textContent = `Chemin de ${state.secret.length} cases`;
     renderGrid(state);
     updateDisplay(state);
     updateHints(state);
@@ -97,11 +101,11 @@ export const mountGame: Screen = (root, navigate) => {
   function updateHints(game: GameState): void {
     for (const cell of gridEl.querySelectorAll<HTMLDivElement>('.cell')) {
       const pos = { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
-      const marks = marksAt(game, game.hintsShown, pos);
+      const marks = marksAt(game, game.hintsShown, pos, game.hints);
       cell.className = [...cellClasses(cellAt(game.grid, pos)), ...marks.map((mark) => `hint-${mark}`)].join(' ');
     }
 
-    const texts = hintTexts(game, game.hintsShown);
+    const texts = hintTexts(game, game.hintsShown, game.hints);
     // Fin de l'animation de la solution : l'expression complète, en toutes lettres
     if (isSolutionShown(game)) {
       texts.push(`Solution : ${formatExpression(pathToExpression(game.grid, game.secret))}`);
@@ -115,6 +119,8 @@ export const mountGame: Screen = (root, navigate) => {
     );
 
     const remaining = hintsLeft(game);
+    // Aucun indice proposé par les réglages : pas de bouton
+    hintBtn.hidden = game.hints.length === 0;
     hintBtn.disabled = remaining === 0 || isOver(game);
     hintBtn.textContent = remaining === 0 ? 'Plus d’indice' : `Indice (${remaining})`;
     revealBtn.disabled = isOver(game);
@@ -241,6 +247,7 @@ export const mountGame: Screen = (root, navigate) => {
   function showError(error: unknown): void {
     const message = error instanceof Error ? error.message : String(error);
     targetEl.textContent = '!';
+    lengthEl.textContent = '';
     resultEl.textContent = `Logique du jeu : ${message}`;
     resultEl.classList.add('error');
     gridEl.innerHTML = '';

@@ -7,6 +7,8 @@ import {
   SETTING_RANGES,
   toggleOperator,
   type LevelName,
+  setCount,
+  type SettingCount,
   type SettingFlag,
   type Settings,
 } from '../logic/settings';
@@ -51,10 +53,8 @@ function saveSettings(settings: Settings): void {
   }
 }
 
-type CountKey = keyof typeof SETTING_RANGES;
-
 /** Liste déroulante d'un réglage numérique, de son minimum à son maximum. */
-function countSelect(key: CountKey, label: string): string {
+function countSelect(key: SettingCount, label: string): string {
   const { min, max } = SETTING_RANGES[key];
   const options = Array.from({ length: max - min + 1 }, (_, i) => `<option value="${min + i}">${min + i}</option>`);
   return `<label class="setting">${label} <select data-count="${key}">${options.join('')}</select></label>`;
@@ -89,6 +89,10 @@ export const mountSettings: Screen = (root, navigate) => {
           ${flagBox('fractions', 'Cibles fractionnaires')}
           ${flagBox('powers', 'Puissances (² ³)')}
         </div>
+        ${countSelect('minLength', 'Longueur du chemin min')}
+        ${countSelect('maxLength', 'Longueur du chemin max')}
+        ${flagBox('startEndHint', 'Indice de départ et d’arrivée')}
+        ${flagBox('zoneHint', 'Indice de zone')}
       </fieldset>
       <fieldset>
         <legend>Autres réglages</legend>
@@ -117,7 +121,7 @@ export const mountSettings: Screen = (root, navigate) => {
       box.checked = settings[box.dataset.flag as SettingFlag];
     }
     for (const select of form.querySelectorAll<HTMLSelectElement>('[data-count]')) {
-      select.value = String(settings[select.dataset.count as CountKey]);
+      select.value = String(settings[select.dataset.count as SettingCount]);
     }
   }
 
@@ -126,7 +130,7 @@ export const mountSettings: Screen = (root, navigate) => {
     if (input.name === 'level') settings = applyLevel(settings, input.value as LevelName);
     else if (input.dataset.operator) settings = toggleOperator(settings, input.dataset.operator as Operator);
     else if (input.dataset.flag) settings = { ...settings, [input.dataset.flag]: (input as HTMLInputElement).checked };
-    else if (input.dataset.count) settings = { ...settings, [input.dataset.count]: Number(input.value) };
+    else if (input.dataset.count) settings = setCount(settings, input.dataset.count as SettingCount, Number(input.value));
     saveSettings(settings);
     render();
   });

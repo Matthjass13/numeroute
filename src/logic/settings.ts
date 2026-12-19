@@ -3,7 +3,8 @@ import { DEFAULT_CONFIG, wallCount, type GameConfig } from './config';
 
 /*
  * Paramètres choisis par le joueur (écran Paramètres) et niveaux de difficulté.
- * Un niveau fixe les opérateurs, le type de cibles, les puissances et les parenthèses ;
+ * Un niveau fixe les opérateurs, le type de cibles, les puissances, les parenthèses,
+ * la longueur du chemin secret et les indices proposés ;
  * les murs en sont indépendants. Le niveau affiché n'est pas enregistré : il est retrouvé à partir
  * des réglages (levelOf), « personnalisé » si aucun niveau ne correspond.
  * settingsToConfig traduit les paramètres en GameConfig pour createPuzzle.
@@ -15,7 +16,10 @@ export type LevelName = 'debutant' | 'intermediaire' | 'avance';
 export const LEVEL_NAMES: readonly LevelName[] = ['debutant', 'intermediaire', 'avance'];
 
 /** Réglages oui / non des paramètres (cases à cocher de l'écran). */
-export type SettingFlag = 'negatives' | 'fractions' | 'powers' | 'parentheses';
+export type SettingFlag = 'negatives' | 'fractions' | 'powers' | 'parentheses' | 'startEndHint' | 'zoneHint';
+
+/** Réglages numériques des paramètres (listes déroulantes de l'écran), bornés par SETTING_RANGES. */
+export type SettingCount = 'walls' | 'minLength' | 'maxLength';
 
 /** Réglages fixés par un niveau de difficulté. */
 export interface LevelSettings {
@@ -29,6 +33,14 @@ export interface LevelSettings {
   readonly powers: boolean;
   /** Vrai : la grille contient des parenthèses, autant de paires que dans DEFAULT_CONFIG (1). */
   readonly parentheses: boolean;
+  /** Longueur minimale du chemin secret (au plus maxLength). */
+  readonly minLength: number;
+  /** Longueur maximale du chemin secret. */
+  readonly maxLength: number;
+  /** Indices « départ » et « arrivée » proposés. */
+  readonly startEndHint: boolean;
+  /** Indice « zone » proposé. */
+  readonly zoneHint: boolean;
 }
 
 /** Tous les paramètres du joueur : ceux du niveau, plus ceux qui en sont indépendants. */
@@ -42,15 +54,26 @@ export interface Settings extends LevelSettings {
  * + - et cibles entières positives, x et cibles négatives, : et cibles fractionnaires.
  */
 export const LEVELS: Record<LevelName, LevelSettings> = {
-  debutant: { operators: ['+', '-'], negatives: false, fractions: false, powers: false, parentheses: false },
-  intermediaire: { operators: ['+', '-', 'x'], negatives: true, fractions: false, powers: false, parentheses: true },
-  avance: { operators: OPERATORS, negatives: true, fractions: true, powers: true, parentheses: true },
+  debutant: {
+    operators: ['+', '-'], negatives: false, fractions: false, powers: false, parentheses: false,
+    minLength: 3, maxLength: 5, startEndHint: true, zoneHint: true,
+  },
+  intermediaire: {
+    operators: ['+', '-', 'x'], negatives: true, fractions: false, powers: false, parentheses: true,
+    minLength: 5, maxLength: 7, startEndHint: true, zoneHint: false,
+  },
+  avance: {
+    operators: OPERATORS, negatives: true, fractions: true, powers: true, parentheses: true,
+    minLength: 7, maxLength: 9, startEndHint: false, zoneHint: false,
+  },
 };
 
 /** Réglages numériques : bornes proposées à l'écran (comprises), qui restent jouables en 5 × 5. */
 export const SETTING_RANGES = {
   walls: { min: 0, max: 8 },
-} as const satisfies Record<string, { min: number; max: number }>;
+  minLength: { min: 3, max: 9 },
+  maxLength: { min: 3, max: 9 },
+} as const satisfies Record<SettingCount, { min: number; max: number }>;
 
 /** Paramètres à la première visite : niveau avancé (le jeu de DEFAULT_CONFIG). */
 export const DEFAULT_SETTINGS: Settings = {
@@ -74,9 +97,24 @@ function sameLevelSettings(a: LevelSettings, b: LevelSettings): boolean {
     a.fractions === b.fractions &&
     a.powers === b.powers &&
     a.parentheses === b.parentheses &&
+    a.minLength === b.minLength &&
+    a.maxLength === b.maxLength &&
+    a.startEndHint === b.startEndHint &&
+    a.zoneHint === b.zoneHint &&
     a.operators.length === b.operators.length &&
     a.operators.every((op) => b.operators.includes(op))
   );
+}
+
+/**
+ * Change un réglage numérique, en gardant minLength ≤ maxLength :
+ * si la nouvelle valeur croise l'autre longueur, celle-ci la suit.
+ */
+export function setCount(settings: Settings, key: SettingCount, value: number): Settings {
+  const next = { ...settings, [key]: value };
+  if (key === 'minLength' && value > next.maxLength) return { ...next, maxLength: value };
+  if (key === 'maxLength' && value < next.minLength) return { ...next, minLength: value };
+  return next;
 }
 
 /** Ajoute ou retire `operator` (rangé dans l'ordre de OPERATORS) ; le dernier opérateur ne peut pas être retiré. */
@@ -106,6 +144,8 @@ export function settingsToConfig(settings: Settings, base: GameConfig = DEFAULT_
       maxDenominator: settings.fractions ? base.target.maxDenominator : 1,
       negatives: settings.negatives,
     },
+    secret: { ...base.secret, minLength: settings.minLength, maxLength: settings.maxLength },
+    hints: { zone: settings.zoneHint, startEnd: settings.startEndHint },
   };
 }
 
@@ -116,7 +156,7 @@ export function settingsToConfig(settings: Settings, base: GameConfig = DEFAULT_
 export function parseSettings(value: unknown): Settings {
   const data = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 
-  const count = (key: keyof typeof SETTING_RANGES): number => {
+  const count = (key: SettingCount): number => {
     const n = data[key];
     const { min, max } = SETTING_RANGES[key];
     return Number.isInteger(n) && (n as number) >= min && (n as number) <= max ? (n as number) : DEFAULT_SETTINGS[key];
@@ -128,6 +168,8 @@ export function parseSettings(value: unknown): Settings {
 
   const saved = Array.isArray(data.operators) ? data.operators.filter((op): op is Operator => isOperator(String(op))) : [];
   const operators = OPERATORS.filter((op) => saved.includes(op));
+  const minLength = count('minLength');
+  const maxLength = count('maxLength');
 
   return {
     operators: operators.length > 0 ? operators : DEFAULT_SETTINGS.operators,
@@ -135,6 +177,10 @@ export function parseSettings(value: unknown): Settings {
     fractions: flag('fractions'),
     powers: flag('powers'),
     parentheses: flag('parentheses'),
+    // Longueurs croisées (min > max) : celles par défaut
+    ...(minLength <= maxLength ? { minLength, maxLength } : { minLength: DEFAULT_SETTINGS.minLength, maxLength: DEFAULT_SETTINGS.maxLength }),
+    startEndHint: flag('startEndHint'),
+    zoneHint: flag('zoneHint'),
     walls: count('walls'),
   };
 }

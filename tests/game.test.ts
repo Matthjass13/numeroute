@@ -15,7 +15,7 @@ import {
   visitCell,
   type GameState,
 } from '../src/logic/game';
-import { FREE_HINTS, HINTS } from '../src/logic/hints';
+import { HINTS, startHint } from '../src/logic/hints';
 import type { Puzzle } from '../src/logic/puzzle';
 import { MOCKUP_GRID } from './helpers';
 import { WALL, type Grid } from '../src/logic/types';
@@ -43,7 +43,8 @@ describe('newGame', () => {
   it('commence une partie vierge', () => {
     const state = newGame(PUZZLE);
     expect(state.path).toEqual([]);
-    expect(state.hintsShown).toBe(FREE_HINTS); // indice de longueur affiché d'office
+    expect(state.hintsShown).toBe(0);
+    expect(state.hints).toEqual(HINTS); // tous les indices par défaut
     expect(state.status).toBe('playing');
     expect(isOver(state)).toBe(false);
     expect(state.grid).toBe(MOCKUP_GRID);
@@ -117,14 +118,25 @@ describe('fin du tracé', () => {
 describe('indices', () => {
   it('donne les indices un par un, jusqu’à épuisement', () => {
     const state = newGame(PUZZLE);
-    expect(hintsLeft(state)).toBe(HINTS.length - FREE_HINTS);
-    for (let i = FREE_HINTS + 1; i <= HINTS.length; i++) {
+    expect(hintsLeft(state)).toBe(HINTS.length);
+    for (let i = 1; i <= HINTS.length; i++) {
       expect(showNextHint(state)).toBe(true);
       expect(state.hintsShown).toBe(i);
     }
     expect(hintsLeft(state)).toBe(0);
     expect(showNextHint(state)).toBe(false);
     expect(state.hintsShown).toBe(HINTS.length);
+  });
+
+  it('ne propose que les indices de la partie (réglages)', () => {
+    const one = newGame(PUZZLE, [startHint]);
+    expect(hintsLeft(one)).toBe(1);
+    expect(showNextHint(one)).toBe(true);
+    expect(showNextHint(one)).toBe(false);
+
+    const none = newGame(PUZZLE, []);
+    expect(hintsLeft(none)).toBe(0);
+    expect(showNextHint(none)).toBe(false);
   });
 });
 

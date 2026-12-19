@@ -1,12 +1,13 @@
 import type { Position } from './types';
 import type { Puzzle } from './puzzle';
+import type { HintConfig } from './config';
 import { boundingRectangle, openPositions, isInRectangle, samePosition } from './path';
 
 /*
- * Indices, donnés un par un dans l'ordre de la liste HINTS (bouton « Indice »).
- * Pour ajouter un indice : écrire un Hint et l'ajouter à HINTS (à la place voulue).
+ * Indices, donnés un par un dans l'ordre de la liste HINTS (bouton « Indice »), selon les réglages (hintsFor).
+ * La longueur de la solution n'est pas un indice : elle est toujours affichée.
+ * Pour ajouter un indice : écrire un Hint, avec son réglage (setting, un champ de HintConfig), et l'ajouter à HINTS (à la place voulue).
  * Pour en retirer un : l'enlever de HINTS. Le nombre d'indices disponibles suit tout seul.
- * Les FREE_HINTS premiers indices sont donnés d'office, dès le début de la partie.
  * Une nouvelle marque de case (CellMark) demande aussi son style : classe CSS « hint-<marque> » (style.css).
  */
 
@@ -16,24 +17,29 @@ export type CellMark = 'start' | 'end' | 'outside';
 export interface Hint {
   /** Texte affiché sous la grille quand l'indice est donné. */
   text: (puzzle: Puzzle) => string;
+  /** Réglage de HintConfig qui permet cet indice (hintsFor). */
+  setting: keyof HintConfig;
   /** Cases à mettre en évidence (facultatif), avec leur marque. */
   marks?: (puzzle: Puzzle) => { mark: CellMark; positions: Position[] };
 }
 
 /** Première case de la solution. */
 export const startHint: Hint = {
+  setting: 'startEnd',
   text: () => 'Départ : case orange',
   marks: (puzzle) => ({ mark: 'start', positions: [puzzle.secret[0]] }),
 };
 
 /** Dernière case de la solution. */
 export const endHint: Hint = {
+  setting: 'startEnd',
   text: () => 'Arrivée : case violette',
   marks: (puzzle) => ({ mark: 'end', positions: [puzzle.secret[puzzle.secret.length - 1]] }),
 };
 
 /** Cases en dehors du plus petit rectangle qui contient la solution : barrées d'une croix rouge. */
 export const rectangleHint: Hint = {
+  setting: 'zone',
   text: (puzzle) =>
     outsideRectangle(puzzle).length === 0
       ? 'Zone : la solution s’étend sur toute la grille'
@@ -47,16 +53,13 @@ function outsideRectangle(puzzle: Puzzle): Position[] {
   return openPositions(puzzle.grid).filter((pos) => !isInRectangle(rect, pos));
 }
 
-/** Longueur de la solution. */
-export const lengthHint: Hint = {
-  text: (puzzle) => `Longueur : ${puzzle.secret.length} cases`,
-};
+/** Tous les indices, dans l'ordre où ils sont donnés. */
+export const HINTS: readonly Hint[] = [rectangleHint, startHint, endHint];
 
-/** Indices disponibles, dans l'ordre où ils sont donnés. */
-export const HINTS: readonly Hint[] = [lengthHint, rectangleHint, startHint, endHint];
-
-/** Nombre d'indices affichés dès le début de la partie (les premiers de HINTS) : ici, la longueur. */
-export const FREE_HINTS = 1;
+/** Indices d'une partie selon les réglages : ceux de HINTS que `config` permet, dans le même ordre. */
+export function hintsFor(config: HintConfig): Hint[] {
+  return HINTS.filter((hint) => config[hint.setting]);
+}
 
 /** Textes des `count` premiers indices. */
 export function hintTexts(puzzle: Puzzle, count: number, hints: readonly Hint[] = HINTS): string[] {

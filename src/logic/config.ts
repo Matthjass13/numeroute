@@ -41,8 +41,9 @@ export interface SecretConfig {
   readonly minLength: number;
   /**
    * Longueur maximale. Les règles de isAllowedNext permettraient jusqu'à 15 cases
-   * (« -12+34-56x78:91 »), mais au-delà de 8 le chemin est trop dur à retrouver pour le joueur.
-   * Avec 8 cases, il y a au plus 3 opérateurs (« -1+2-3x4 ») : maxOperators = 4 n'est pas atteint.
+   * (« -12+34-56x78:91 »), mais au-delà de 8 ou 9 le chemin est trop dur à retrouver pour le joueur
+   * (les niveaux de settings.ts vont jusqu'à 9, SETTING_RANGES aussi).
+   * Avec 8 cases, il y a au plus 3 opérateurs (« -1+2-3x4 ») ; avec 9, 4 (« 1+2-3x4:5 »), soit maxOperators.
    */
   readonly maxLength: number;
   /** Nombre maximal de chiffres d'un nombre (règle 6 de isAllowedNext : « 12 » oui, « 123 » non). */
@@ -77,10 +78,19 @@ export interface TargetConfig {
   readonly negatives?: boolean;
 }
 
+/** Indices proposés par le bouton « Indice » (hintsFor) ; la longueur de la solution est toujours affichée. */
+export interface HintConfig {
+  /** Indice « zone » : cases hors du rectangle de la solution barrées. */
+  readonly zone: boolean;
+  /** Indices « départ » et « arrivée » : première et dernière case de la solution. */
+  readonly startEnd: boolean;
+}
+
 export interface GameConfig {
   readonly grid: GridConfig;
   readonly secret: SecretConfig;
   readonly target: TargetConfig;
+  readonly hints: HintConfig;
 }
 
 /** Réglages actuels du jeu (voir Decisions.md, 11/12/2026 et 12/12/2026). */
@@ -89,4 +99,5 @@ export const DEFAULT_CONFIG: GameConfig = {
   secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4, minPowerBase: 2, maxSquareBase: 20,
     maxCubeBase: 9, maxParenDepth: 1 },
   target: { limit: 100, maxDenominator: 10 },
+  hints: { zone: true, startEnd: true },
 };

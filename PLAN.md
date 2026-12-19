@@ -104,6 +104,12 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
       Murs (0 à 8) indépendants du niveau. Le niveau n'est pas enregistré :
       il est retrouvé à partir des réglages (`levelOf`), « Personnalisé » si aucun ne correspond.
       Cibles : `negatives` (nouveau) et `maxDenominator` = 1 pour les cibles entières, dans `TargetConfig`.
+    - [x] Longueur du chemin secret et indices selon le niveau :
+      - la longueur de la solution n'est plus un indice : toujours affichée sous la cible (« Chemin de 7 cases ») ;
+      - réglages du niveau : longueur min / max (listes 3 à 9, min ≤ max gardé par `setCount`),
+        « Indice de départ et d'arrivée », « Indice de zone » (`HintConfig`, `hintsFor`) ;
+      - débutant 3 à 5 cases, les deux indices ; intermédiaire 5 à 7, départ et arrivée ; avancé 7 à 9, aucun
+        (bouton « Indice » caché quand aucun indice n'est proposé).
   - [x] Prévoir de la place pour de futurs boutons (cf phases T et D) : `.menu-buttons` dans `ui/menu.ts`
 - [ ] Cases hexagonales au lieu de carrées : à traiter à part plus tard, pas comme simple réglage de l'écran Paramètres
   (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`, affichage de la grille)

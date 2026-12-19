@@ -3,7 +3,7 @@ import type { Fraction } from './fraction';
 import type { Puzzle } from './puzzle';
 import { evaluate, isTargetReached } from './expression';
 import { canExtendPath, isOpen, pathToExpression, samePosition } from './path';
-import { FREE_HINTS, HINTS } from './hints';
+import { HINTS, type Hint } from './hints';
 
 /*
  * État d'une partie et ce que le joueur peut en faire, sans DOM ni minuteur :
@@ -18,14 +18,16 @@ export type GameStatus = 'playing' | 'won' | 'revealed';
 export interface GameState extends Puzzle {
   /** Chemin tracé par le joueur ; après abandon, partie déjà dessinée de la solution. */
   path: Path;
-  /** Nombre d'indices déjà donnés (FREE_HINTS à HINTS.length). */
+  /** Indices que le joueur peut demander, dans l'ordre (hintsFor selon les réglages). */
+  hints: readonly Hint[];
+  /** Nombre d'indices déjà donnés (0 à hints.length). */
   hintsShown: number;
   status: GameStatus;
 }
 
-/** Nouvelle partie sur l'énigme `puzzle`, pas encore jouée ; les FREE_HINTS premiers indices sont déjà donnés. */
-export function newGame(puzzle: Puzzle): GameState {
-  return { ...puzzle, path: [], hintsShown: FREE_HINTS, status: 'playing' };
+/** Nouvelle partie sur l'énigme `puzzle`, pas encore jouée, avec les indices `hints` (tous par défaut), aucun encore donné. */
+export function newGame(puzzle: Puzzle, hints: readonly Hint[] = HINTS): GameState {
+  return { ...puzzle, hints, path: [], hintsShown: 0, status: 'playing' };
 }
 
 /** Partie terminée (gagnée ou abandonnée) : on ne peut plus tracer ni demander d'indice. */
@@ -90,7 +92,7 @@ export function clearPath(state: GameState): void {
 
 /** Nombre d'indices qu'on peut encore demander. */
 export function hintsLeft(state: GameState): number {
-  return HINTS.length - state.hintsShown;
+  return state.hints.length - state.hintsShown;
 }
 
 /** Donne l'indice suivant. Faux s'il n'en reste plus ou si la partie est finie. */
