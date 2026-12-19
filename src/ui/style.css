@@ -319,3 +319,10 @@ body {
   padding: 4px;
   font-size: 1rem;
 }
+
+/* Cases oui / non du niveau sur deux colonnes : négatives | parenthèses, puis fractionnaires | puissances */
+.settings .flags {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}

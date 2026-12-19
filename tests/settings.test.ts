@@ -26,26 +26,35 @@ describe('niveaux', () => {
     });
   });
 
-  it('débutant : + et - seulement, pas de puissance, cibles entières positives', () => {
-    expect(LEVELS.debutant).toEqual({ operators: ['+', '-'], powers: 0, fractions: false, negatives: false });
+  it('débutant : + -, cibles entières positives, ni puissances ni parenthèses', () => {
+    expect(LEVELS.debutant).toEqual({
+      operators: ['+', '-'], negatives: false, fractions: false, powers: false, parentheses: false,
+    });
   });
 
-  it('applyLevel change les réglages du niveau et garde murs et parenthèses', () => {
-    const settings: Settings = { ...DEFAULT_SETTINGS, walls: 2, parentheses: 0 };
+  it('intermédiaire : + - x, cibles entières négatives permises, parenthèses sans puissances', () => {
+    expect(LEVELS.intermediaire).toEqual({
+      operators: ['+', '-', 'x'], negatives: true, fractions: false, powers: false, parentheses: true,
+    });
+  });
+
+  it('applyLevel change les réglages du niveau et garde les murs', () => {
+    const settings: Settings = { ...DEFAULT_SETTINGS, walls: 2 };
     const beginner = applyLevel(settings, 'debutant');
-    expect(beginner).toEqual({ ...LEVELS.debutant, walls: 2, parentheses: 0 });
+    expect(beginner).toEqual({ ...LEVELS.debutant, walls: 2 });
     expect(levelOf(beginner)).toBe('debutant');
   });
 
-  it('levelOf retrouve chaque niveau, quels que soient murs et parenthèses', () => {
+  it('levelOf retrouve chaque niveau, quel que soit le nombre de murs', () => {
     for (const level of LEVEL_NAMES) {
-      expect(levelOf(applyLevel({ ...DEFAULT_SETTINGS, walls: 0, parentheses: 2 }, level))).toBe(level);
+      expect(levelOf(applyLevel({ ...DEFAULT_SETTINGS, walls: 0 }, level))).toBe(level);
     }
   });
 
   it('levelOf : null (personnalisé) dès qu’un réglage du niveau change', () => {
     const beginner = applyLevel(DEFAULT_SETTINGS, 'debutant');
-    expect(levelOf({ ...beginner, powers: 1 })).toBeNull();
+    expect(levelOf({ ...beginner, powers: true })).toBeNull();
+    expect(levelOf({ ...beginner, parentheses: true })).toBeNull();
     expect(levelOf({ ...beginner, negatives: true })).toBeNull();
     expect(levelOf(toggleOperator(beginner, 'x'))).toBeNull();
     // Revenir aux réglages du niveau le retrouve
@@ -72,32 +81,34 @@ describe('settingsToConfig', () => {
     expect(config.target).toEqual({ ...DEFAULT_CONFIG.target, maxDenominator: 1, negatives: false });
   });
 
+  it('puissances et parenthèses cochées : 2 puissances et 1 paire ; sinon aucune', () => {
+    const on = settingsToConfig({ ...DEFAULT_SETTINGS, powers: true, parentheses: true }).grid;
+    expect([on.powers, on.parentheses]).toEqual([2, 1]);
+    const off = settingsToConfig({ ...DEFAULT_SETTINGS, powers: false, parentheses: false }).grid;
+    expect([off.powers, off.parentheses]).toEqual([0, 0]);
+  });
+
   it('chaque niveau donne des énigmes qui respectent ses réglages', () => {
     for (const level of LEVEL_NAMES) {
       const settings = applyLevel(DEFAULT_SETTINGS, level);
       for (let seed = 1; seed <= 15; seed++) {
         const { grid, target } = createPuzzle(settingsToConfig(settings), seededRandom(seed));
         for (const cell of grid.flat()) if (isOperator(cell)) expect(settings.operators).toContain(cell);
-        expect(grid.flat().filter(isPower).length).toBeLessThanOrEqual(settings.powers);
+        if (!settings.powers) expect(grid.flat().filter(isPower), level).toHaveLength(0);
+        if (!settings.parentheses) expect(grid.flat(), level).not.toContain(OPEN_PAREN);
         if (!settings.fractions) expect(target.den, level).toBe(1);
         if (!settings.negatives) expect(target.num, level).toBeGreaterThanOrEqual(0);
       }
     }
   });
 
-  it('murs, puissances et parenthèses aux bornes de SETTING_RANGES', () => {
-    for (const level of LEVEL_NAMES) {
-      for (const bound of ['min', 'max'] as const) {
-        const settings: Settings = {
-          ...applyLevel(DEFAULT_SETTINGS, level),
-          walls: SETTING_RANGES.walls[bound],
-          parentheses: SETTING_RANGES.parentheses[bound],
-          ...(level === 'debutant' ? {} : { powers: SETTING_RANGES.powers[bound] }),
-        };
+  it('murs aux bornes de SETTING_RANGES, avec tout coché ou rien', () => {
+    for (const all of [false, true]) {
+      for (const walls of [SETTING_RANGES.walls.min, SETTING_RANGES.walls.max]) {
+        const settings: Settings = { ...DEFAULT_SETTINGS, walls, powers: all, parentheses: all, negatives: all, fractions: all };
         for (let seed = 1; seed <= 5; seed++) {
           const { grid } = createPuzzle(settingsToConfig(settings), seededRandom(seed));
-          expect(grid.flat().filter(isWall)).toHaveLength(settings.walls);
-          expect(grid.flat().filter((c) => c === OPEN_PAREN)).toHaveLength(settings.parentheses);
+          expect(grid.flat().filter(isWall)).toHaveLength(walls);
         }
       }
     }
@@ -115,7 +126,7 @@ describe('settingsToConfig', () => {
 
 describe('parseSettings', () => {
   it('relit des paramètres enregistrés (aller-retour JSON)', () => {
-    const settings: Settings = { ...applyLevel(DEFAULT_SETTINGS, 'debutant'), walls: 3, parentheses: 2 };
+    const settings: Settings = { ...applyLevel(DEFAULT_SETTINGS, 'debutant'), walls: 3, parentheses: true };
     expect(parseSettings(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
   });
 
@@ -123,8 +134,10 @@ describe('parseSettings', () => {
     for (const value of [null, undefined, 42, 'texte', [], {}]) expect(parseSettings(value)).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('remplace chaque réglage invalide par sa valeur par défaut', () => {
-    const parsed = parseSettings({ operators: ['x', '?', 'x', '+'], powers: 99, walls: -1, parentheses: 1.5, fractions: 'oui', negatives: false });
+  it('remplace chaque réglage invalide par sa valeur par défaut (dont les anciens nombres de puissances)', () => {
+    const parsed = parseSettings({
+      operators: ['x', '?', 'x', '+'], powers: 0, parentheses: 2, walls: -1, fractions: 'oui', negatives: false,
+    });
     expect(parsed).toEqual({ ...DEFAULT_SETTINGS, operators: ['+', 'x'], negatives: false });
   });
 

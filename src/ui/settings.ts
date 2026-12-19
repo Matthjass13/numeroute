@@ -7,6 +7,7 @@ import {
   SETTING_RANGES,
   toggleOperator,
   type LevelName,
+  type SettingFlag,
   type Settings,
 } from '../logic/settings';
 import { OPERATORS, type Operator } from '../logic/types';
@@ -59,6 +60,11 @@ function countSelect(key: CountKey, label: string): string {
   return `<label class="setting">${label} <select data-count="${key}">${options.join('')}</select></label>`;
 }
 
+/** Case à cocher d'un réglage oui / non. */
+function flagBox(key: SettingFlag, label: string): string {
+  return `<label class="setting"><input type="checkbox" data-flag="${key}"> ${label}</label>`;
+}
+
 export const mountSettings: Screen = (root, navigate) => {
   root.innerHTML = `
     <main class="settings">
@@ -77,14 +83,16 @@ export const mountSettings: Screen = (root, navigate) => {
             (op) => `<label class="operator"><input type="checkbox" data-operator="${op}"> ${op}</label>`,
           ).join('')}
         </div>
-        <label class="setting"><input type="checkbox" data-flag="fractions"> Cibles fractionnaires</label>
-        <label class="setting"><input type="checkbox" data-flag="negatives"> Cibles négatives</label>
-        ${countSelect('powers', 'Puissances (² ³)')}
+        <div class="flags">
+          ${flagBox('negatives', 'Cibles négatives')}
+          ${flagBox('parentheses', 'Parenthèses')}
+          ${flagBox('fractions', 'Cibles fractionnaires')}
+          ${flagBox('powers', 'Puissances (² ³)')}
+        </div>
       </fieldset>
       <fieldset>
         <legend>Autres réglages</legend>
         ${countSelect('walls', 'Murs')}
-        ${countSelect('parentheses', 'Paires de parenthèses')}
       </fieldset>
       <div class="actions">
         <button class="back" type="button">Menu</button>
@@ -106,7 +114,7 @@ export const mountSettings: Screen = (root, navigate) => {
       box.disabled = box.checked && settings.operators.length === 1;
     }
     for (const box of form.querySelectorAll<HTMLInputElement>('[data-flag]')) {
-      box.checked = settings[box.dataset.flag as 'fractions' | 'negatives'];
+      box.checked = settings[box.dataset.flag as SettingFlag];
     }
     for (const select of form.querySelectorAll<HTMLSelectElement>('[data-count]')) {
       select.value = String(settings[select.dataset.count as CountKey]);

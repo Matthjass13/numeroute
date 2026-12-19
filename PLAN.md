@@ -95,11 +95,13 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
     (écran `#jeu`, énigme créée avec `settingsToConfig(loadSettings())`)
   - [x] Paramètres (`ui/settings.ts`, logique dans `logic/settings.ts`, enregistrés dans `localStorage`).
     Possibilité de gérer chaque paramètre manuellement, ou alors de définir un niveau de difficulté qui changerait automatiquement les paramètres :
-    - [x] Niveaux de difficulté (`LEVELS`), qui fixent opérateurs, puissances et type de cibles :
-      - débutant : + et - seulement, pas de puissance, cibles entières positives (0 compris) ;
-      - intermédiaire : + - x :, 2 puissances, cibles entières (négatives permises) ;
-      - avancé : tout, 2 puissances, fractions et négatifs (le jeu d'avant, niveau par défaut).
-      Murs (0 à 8) et parenthèses (0 à 2) indépendants du niveau. Le niveau n'est pas enregistré :
+    - [x] Niveaux de difficulté (`LEVELS`), qui fixent opérateurs, type de cibles, puissances et parenthèses
+      (chaque niveau ajoute un opérateur : + - et cibles entières positives, x et cibles négatives, : et fractions) :
+      - débutant : + et - seulement, cibles entières positives (0 compris), ni puissances ni parenthèses ;
+      - intermédiaire : + - x, cibles entières (négatives permises), parenthèses, pas de puissances ;
+      - avancé : tout, fractions et négatifs, puissances et parenthèses (le jeu d'avant, niveau par défaut).
+      Puissances et parenthèses : cases à cocher (cochées : 2 puissances, 1 paire, comme `DEFAULT_CONFIG`).
+      Murs (0 à 8) indépendants du niveau. Le niveau n'est pas enregistré :
       il est retrouvé à partir des réglages (`levelOf`), « Personnalisé » si aucun ne correspond.
       Cibles : `negatives` (nouveau) et `maxDenominator` = 1 pour les cibles entières, dans `TargetConfig`.
   - [x] Prévoir de la place pour de futurs boutons (cf phases T et D) : `.menu-buttons` dans `ui/menu.ts`
