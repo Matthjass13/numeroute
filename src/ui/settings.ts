@@ -77,22 +77,33 @@ export const mountSettings: Screen = (root, navigate) => {
         <label><input type="radio" name="level" value="custom" disabled> Personnalisé</label>
       </fieldset>
       <fieldset>
-        <legend>Réglages du niveau</legend>
+        <legend>Opérateurs</legend>
         <div class="operators">
           ${OPERATORS.map(
             (op) => `<label class="operator"><input type="checkbox" data-operator="${op}"> ${op}</label>`,
           ).join('')}
         </div>
         <div class="flags">
-          ${flagBox('negatives', 'Cibles négatives')}
           ${flagBox('parentheses', 'Parenthèses')}
-          ${flagBox('fractions', 'Cibles fractionnaires')}
           ${flagBox('powers', 'Puissances (² ³)')}
         </div>
-        ${countSelect('minLength', 'Longueur du chemin min')}
-        ${countSelect('maxLength', 'Longueur du chemin max')}
-        ${flagBox('startEndHint', 'Indice de départ et d’arrivée')}
-        ${flagBox('zoneHint', 'Indice de zone')}
+      </fieldset>
+      <fieldset>
+        <legend>Cibles</legend>
+        <div class="flags">
+          ${flagBox('negatives', 'Négatives')}
+          ${flagBox('fractions', 'Fractionnaires')}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Solution</legend>
+        ${countSelect('minLength', 'Longueur minimale')}
+        ${countSelect('maxLength', 'Longueur maximale')}
+      </fieldset>
+      <fieldset>
+        <legend>Indices</legend>
+        ${flagBox('startEndHint', 'Départ et arrivée')}
+        ${flagBox('zoneHint', 'Zone')}
       </fieldset>
       <fieldset>
         <legend>Autres réglages</legend>
