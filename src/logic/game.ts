@@ -70,7 +70,7 @@ export function visitCell(state: GameState, pos: Position): boolean {
     path.pop();
     return true;
   }
-  if (!isOpen(state.grid, pos) || !canExtendPath(path, pos)) return false;
+  if (!isOpen(state.grid, pos) || !canExtendPath(path, pos, state.shape)) return false;
   path.push(pos);
   return true;
 }

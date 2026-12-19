@@ -1,4 +1,4 @@
-import type { Cell, Grid, Path, Position } from './types';
+import type { Cell, Grid, GridShape, Path, Position } from './types';
 import { isWall } from './types';
 
 /*
@@ -35,12 +35,19 @@ export function allPositions(grid: Grid): Position[] {
 }
 
 /**
- * Vrai si les cases a et b sont voisines : 8 directions, diagonales comprises.
- * Une case n'est pas voisine d'elle-même.
+ * Vrai si les cases a et b sont voisines. Une case n'est pas voisine d'elle-même.
+ * - Cases carrées : 8 directions, diagonales comprises.
+ * - Hexagones (colonnes impaires décalées vers le bas) : 6 voisines, celles du dessus et du dessous
+ *   dans la même colonne, et deux dans chaque colonne voisine : lignes r-1 et r depuis une colonne paire,
+ *   lignes r et r+1 depuis une colonne impaire (qui est plus bas d'une demi-case).
  */
-export function areAdjacent(a: Position, b: Position): boolean {
+export function areAdjacent(a: Position, b: Position, shape: GridShape = 'square'): boolean {
   if (samePosition(a, b)) return false;
-  return Math.abs(a.col - b.col) <= 1 && Math.abs(a.row - b.row) <= 1;
+  const dRow = b.row - a.row;
+  const dCol = b.col - a.col;
+  if (Math.abs(dCol) > 1 || Math.abs(dRow) > 1) return false;
+  if (shape === 'square' || dCol === 0) return true;
+  return a.col % 2 === 0 ? dRow <= 0 : dRow >= 0;
 }
 
 /** Positions des cases par lesquelles un chemin peut passer (isOpen : murs exclus), ligne par ligne. */
@@ -49,12 +56,12 @@ export function openPositions(grid: Grid): Position[] {
 }
 
 /** Cases voisines de `pos` (areAdjacent) par lesquelles un chemin peut passer (isOpen : dans la grille, pas un mur). */
-export function neighbours(grid: Grid, pos: Position): Position[] {
+export function neighbours(grid: Grid, pos: Position, shape: GridShape = 'square'): Position[] {
   const result: Position[] = [];
   for (let row = pos.row - 1; row <= pos.row + 1; row++) {
     for (let col = pos.col - 1; col <= pos.col + 1; col++) {
       const candidate = { row, col };
-      if (isOpen(grid, candidate) && areAdjacent(pos, candidate)) result.push(candidate);
+      if (isOpen(grid, candidate) && areAdjacent(pos, candidate, shape)) result.push(candidate);
     }
   }
   return result;
@@ -66,10 +73,10 @@ export function neighbours(grid: Grid, pos: Position): Position[] {
  * - `next` est voisine de la dernière case ET n'est pas déjà dans le chemin.
  * (Les bornes de la grille ne sont pas vérifiées ici.)
  */
-export function canExtendPath(path: Path, next: Position): boolean {
+export function canExtendPath(path: Path, next: Position, shape: GridShape = 'square'): boolean {
   if (path.length === 0) return true;
   if (path.some((p) => samePosition(p, next))) return false;
-  return areAdjacent(path[path.length - 1], next);
+  return areAdjacent(path[path.length - 1], next, shape);
 }
 
 /** Rectangle de cases, bornes comprises (lignes top à bottom, colonnes left à right). */

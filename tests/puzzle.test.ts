@@ -62,6 +62,15 @@ describe('createPuzzle', () => {
     }
   });
 
+  it('cases hexagonales : le chemin secret ne relie que des voisines hexagonales', () => {
+    const config = withGrid({ shape: 'hex' });
+    for (let seed = 1; seed <= 20; seed++) {
+      const { secret, shape } = createPuzzle(config, seededRandom(seed * 100003));
+      expect(shape).toBe('hex');
+      for (let i = 1; i < secret.length; i++) expect(areAdjacent(secret[i - 1], secret[i], 'hex')).toBe(true);
+    }
+  });
+
   it('même graine → même énigme', () => {
     expect(createPuzzle(DEFAULT_CONFIG, seededRandom(42))).toEqual(createPuzzle(DEFAULT_CONFIG, seededRandom(42)));
   });

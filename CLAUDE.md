@@ -46,6 +46,7 @@ src/
     settings.ts   #   écran Paramètres, loadSettings (localStorage)
     game.ts       #   écran de jeu : DOM, toucher / souris, minuteurs (appelle logic/game.ts)
     trace.ts      #   tracé SVG du chemin
+    geometry.ts   #   géométrie affichée (centres des cases carrées ou hexagonales, contour d'un hexagone)
     format.ts     #   affichage des valeurs (fractions) et des expressions
     style.css
   main.ts         # Point d'entrée
@@ -102,6 +103,9 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
 - **Forme de la grille, cases spéciales** (murs, hexagones) : passer par `path.ts` (`cellAt`, `isInside`, `isOpen`, `neighbours`,
   `allPositions`, `openPositions`), seul endroit qui sait comment la grille est faite ; le type `Cell` est dans `types.ts`.
   Murs : `WALL` / `isWall` (`types.ts`), nombre réglé par `walls` dans `GridConfig` (par défaut la taille), classe CSS `wall`.
+  Hexagones : `GridShape` (`types.ts`), `shape` dans `GridConfig` et dans `Puzzle` ; voisinage dans `areAdjacent`
+  (colonnes impaires décalées vers le bas, 6 voisines) ; affichage par `ui/geometry.ts` (cases placées, contours SVG,
+  case sous le doigt = centre le plus proche) ; réglage `hexagons` dans `Settings`.
 - **Nouvel écran** : une fonction `Screen` (remplit `root`, renvoie son nettoyage : minuteurs…) dans `src/ui/`,
   son nom dans `ScreenName` (`screens.ts`), son entrée dans `main.ts`, un bouton dans `.menu-buttons` (`menu.ts`).
 - **Mode de jeu, score** : actions du joueur dans `logic/game.ts` ; `createPuzzle(config, random)` pour une énigme

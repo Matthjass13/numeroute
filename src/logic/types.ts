@@ -59,6 +59,14 @@ export function isWall(c: string): c is Wall {
 /** Grille carrée : grid[ligne][colonne]. */
 export type Grid = Cell[][];
 
+/**
+ * Forme des cases (voisinage dans path.ts, affichage dans ui/geometry.ts) :
+ * - 'square' : cases carrées, 8 voisines (diagonales comprises) ;
+ * - 'hex' : hexagones à côté plat en haut, colonnes impaires (2e, 4e…) décalées d'une demi-case
+ *   vers le bas, 6 voisines. La grille reste un tableau lignes × colonnes.
+ */
+export type GridShape = 'square' | 'hex';
+
 /** Coordonnées d'une case (0 = première ligne / colonne). */
 export interface Position {
   row: number;

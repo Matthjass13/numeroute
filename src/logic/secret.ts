@@ -95,7 +95,7 @@ export function candidatePositions(grid: Grid, path: Path, length: number, confi
 
   const positions = path.length === 0
     ? openPositions(grid)
-    : neighbours(grid, path[path.length - 1]).filter(p => canExtendPath(path, p));
+    : neighbours(grid, path[path.length - 1], config.grid.shape).filter(p => canExtendPath(path, p, config.grid.shape));
 
   return positions.filter(p => isAllowedNext(grid, path, p, length, config));
 
@@ -366,7 +366,7 @@ export const usefulParentheses: SecretCheck = ({ chars, value }) => {
 
 /** Sa valeur est une bonne cible : isAcceptableTarget (de './target'), avec config.target. */
 export const isGoodTarget: SecretCheck = ({ grid, value, config }) =>
-  isAcceptableTarget(grid, value, config.target);
+  isAcceptableTarget(grid, value, config.target, config.grid.shape);
 
 /** Vérifications du chemin secret complet, toutes faites par isAcceptableSecret. */
 /** Si config.secret.requireParentheses : le chemin contient des parenthèses. */

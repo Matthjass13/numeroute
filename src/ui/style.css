@@ -332,3 +332,36 @@ body {
   margin-top: -20px;
   font-size: 1.1rem;
 }
+
+/* Cases hexagonales : cases placées par ui/game.ts (geometry.ts), découpées en hexagone */
+.grid.hex {
+  display: block;
+  border: none;
+}
+
+.grid.hex .cell {
+  position: absolute;
+  aspect-ratio: auto;
+  border: none;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.grid.hex .cell.power .exponent {
+  padding: 14% 26% 0 0;
+}
+
+/* Contours des hexagones, dessinés par-dessus les cases (le clip-path couperait une bordure CSS) */
+.outlines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.outlines polygon {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}

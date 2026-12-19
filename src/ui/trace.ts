@@ -1,4 +1,5 @@
 import type { Path } from '../logic/types';
+import type { BoardGeometry } from './geometry';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -22,15 +23,16 @@ export function createTrace(): Trace {
 
 /**
  * Dessine `path` en reliant les centres des cases par des segments droits.
- * Le repère du SVG compte en cases : le centre de la case (r, c) est au point (c + 0,5 ; r + 0,5).
+ * Le repère du SVG compte en cases, centres donnés par `geometry` (carrés ou hexagones, voir geometry.ts).
  */
-export function drawTrace(trace: Trace, path: Path, size: number): void {
-  trace.svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
-  trace.line.setAttribute('points', path.map((p) => `${p.col + 0.5},${p.row + 0.5}`).join(' '));
-  const start = path[0];
+export function drawTrace(trace: Trace, path: Path, geometry: BoardGeometry): void {
+  trace.svg.setAttribute('viewBox', `0 0 ${geometry.width} ${geometry.height}`);
+  const centers = path.map((p) => geometry.center(p));
+  trace.line.setAttribute('points', centers.map((c) => `${c.x},${c.y}`).join(' '));
+  const start = centers[0];
   trace.dot.style.display = start ? '' : 'none';
   if (start) {
-    trace.dot.setAttribute('cx', String(start.col + 0.5));
-    trace.dot.setAttribute('cy', String(start.row + 0.5));
+    trace.dot.setAttribute('cx', String(start.x));
+    trace.dot.setAttribute('cy', String(start.y));
   }
 }

@@ -108,6 +108,7 @@ export const mountSettings: Screen = (root, navigate) => {
       <fieldset>
         <legend>Autres réglages</legend>
         ${countSelect('walls', 'Murs')}
+        ${flagBox('hexagons', 'Cases hexagonales')}
       </fieldset>
       <div class="actions">
         <button class="back" type="button">Menu</button>

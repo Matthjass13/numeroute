@@ -20,7 +20,7 @@ const SECRET = [
   { row: 0, col: 2 },
   { row: 1, col: 3 },
 ];
-const PUZZLE: Puzzle = { grid: MOCKUP_GRID, target: { num: 36, den: 1 }, secret: SECRET };
+const PUZZLE: Puzzle = { grid: MOCKUP_GRID, target: { num: 36, den: 1 }, secret: SECRET, shape: 'square' };
 
 /** Liste fixe pour les tests de hintTexts / marksAt, indépendante de l'ordre choisi dans HINTS. */
 const THREE: Hint[] = [startHint, endHint, rectangleHint];

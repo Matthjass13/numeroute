@@ -1,4 +1,4 @@
-import { CLOSE_PAREN, OPEN_PAREN, type Grid, type Path, type RandomFn } from './types';
+import { CLOSE_PAREN, OPEN_PAREN, type Grid, type GridShape, type Path, type RandomFn } from './types';
 import type { Fraction } from './fraction';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
 import { generateGrid } from './grid';
@@ -12,6 +12,8 @@ export interface Puzzle {
   target: Fraction;
   /** Chemin secret dont la valeur est `target` (base des indices et de la solution). */
   secret: Path;
+  /** Forme des cases (voisinage des chemins). */
+  shape: GridShape;
 }
 
 /** Nombre de grilles essayées par createPuzzle avant d'abandonner. */
@@ -39,7 +41,7 @@ export function createPuzzle(
     if (secret === null) continue;
     const target = evaluate(pathToExpression(grid, secret));
     if (target === null) continue;
-    return { grid, target, secret };
+    return { grid, target, secret, shape: config.grid.shape };
   }
   throw new Error('Impossible de générer une grille avec un chemin secret.');
 }

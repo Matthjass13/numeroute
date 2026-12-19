@@ -1,4 +1,4 @@
-import { OPERATORS, type Operator } from './types';
+import { OPERATORS, type GridShape, type Operator } from './types';
 
 /*
  * Réglages d'une partie, regroupés au même endroit.
@@ -28,6 +28,8 @@ export interface GridConfig {
    * (pas forcément voisines), prises sur la part des opérateurs. 0 : pas de parenthèses.
    */
   readonly parentheses: number;
+  /** Forme des cases : carrées (8 voisines) ou hexagonales (6 voisines), voir GridShape. */
+  readonly shape: GridShape;
 }
 
 /** Nombre de murs d'une grille : `walls`, ou par défaut sa taille (`size`). */
@@ -95,7 +97,7 @@ export interface GameConfig {
 
 /** Réglages actuels du jeu (voir Decisions.md, 11/12/2026 et 12/12/2026). */
 export const DEFAULT_CONFIG: GameConfig = {
-  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS, powers: 2, parentheses: 1 }, // walls non précisé : 5 murs (= size)
+  grid: { size: 5, digitProportion: 0.6, operators: OPERATORS, powers: 2, parentheses: 1, shape: 'square' }, // walls non précisé : 5 murs (= size)
   secret: { minLength: 3, maxLength: 8, maxNumberDigits: 2, maxOperators: 4, minPowerBase: 2, maxSquareBase: 20,
     maxCubeBase: 9, maxParenDepth: 1 },
   target: { limit: 100, maxDenominator: 10 },

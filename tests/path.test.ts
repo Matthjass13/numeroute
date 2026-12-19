@@ -199,3 +199,51 @@ describe('murs', () => {
     }
   });
 });
+
+describe('cases hexagonales (colonnes impaires décalées vers le bas)', () => {
+  const sorted = (positions: { row: number; col: number }[]) =>
+    positions.map((p) => `${p.row},${p.col}`).sort();
+
+  it('colonne paire : voisines du dessus et du dessous, lignes r-1 et r dans les colonnes voisines', () => {
+    expect(sorted(neighbours(MOCKUP_GRID, { row: 2, col: 2 }, 'hex'))).toEqual(
+      sorted([
+        { row: 1, col: 2 }, { row: 3, col: 2 },
+        { row: 1, col: 1 }, { row: 2, col: 1 },
+        { row: 1, col: 3 }, { row: 2, col: 3 },
+      ]),
+    );
+  });
+
+  it('colonne impaire : lignes r et r+1 dans les colonnes voisines', () => {
+    expect(sorted(neighbours(MOCKUP_GRID, { row: 2, col: 1 }, 'hex'))).toEqual(
+      sorted([
+        { row: 1, col: 1 }, { row: 3, col: 1 },
+        { row: 2, col: 0 }, { row: 3, col: 0 },
+        { row: 2, col: 2 }, { row: 3, col: 2 },
+      ]),
+    );
+  });
+
+  it('au plus 6 voisines ; moins au bord', () => {
+    for (const pos of allPositions(MOCKUP_GRID)) {
+      expect(neighbours(MOCKUP_GRID, pos, 'hex').length).toBeLessThanOrEqual(6);
+    }
+    expect(neighbours(MOCKUP_GRID, { row: 0, col: 0 }, 'hex')).toHaveLength(2); // dessous et (0, 1)
+    expect(neighbours(MOCKUP_GRID, { row: 4, col: 1 }, 'hex')).toHaveLength(3); // dessus, (4, 0) et (4, 2)
+  });
+
+  it('le voisinage est symétrique', () => {
+    for (const a of allPositions(MOCKUP_GRID)) {
+      for (const b of allPositions(MOCKUP_GRID)) {
+        expect(areAdjacent(a, b, 'hex'), `${a.row},${a.col} / ${b.row},${b.col}`).toBe(areAdjacent(b, a, 'hex'));
+      }
+    }
+  });
+
+  it('pas de « diagonale » carrée : (2, 2) et (3, 1) ne sont pas voisines', () => {
+    expect(areAdjacent({ row: 2, col: 2 }, { row: 3, col: 1 })).toBe(true);
+    expect(areAdjacent({ row: 2, col: 2 }, { row: 3, col: 1 }, 'hex')).toBe(false);
+    expect(canExtendPath([{ row: 2, col: 2 }], { row: 3, col: 1 }, 'hex')).toBe(false);
+    expect(canExtendPath([{ row: 2, col: 2 }], { row: 2, col: 1 }, 'hex')).toBe(true);
+  });
+});

@@ -29,7 +29,7 @@ const SECRET = [
   { row: 2, col: 2 }, // 3
   { row: 3, col: 2 }, // 0
 ];
-const PUZZLE: Puzzle = { grid: MOCKUP_GRID, target: { num: 66, den: 1 }, secret: SECRET };
+const PUZZLE: Puzzle = { grid: MOCKUP_GRID, target: { num: 66, den: 1 }, secret: SECRET, shape: 'square' };
 
 /** Partie où le joueur a tracé les cases de SECRET dont les indices sont donnés, dans l'ordre. */
 function traced(...indices: number[]): GameState {

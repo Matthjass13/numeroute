@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 19/12/2026
-**Phase / tâche actuelle** : Phase E — menu et Paramètres faits (reste : cases hexagonales, à part)
+**Phase / tâche actuelle** : Phase E terminée (menu, Paramètres, niveaux, indices, cases hexagonales) ; prochaines : Phase D (défi du jour) et Phase T (mode Tetris)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -85,7 +85,7 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   contenant le chemin secret (`rectangleHint`, donné en premier ; `boundingRectangle` dans `path.ts`)
 - [x] (14/12/2026) Ordre des indices : longueur (affichée d'office, `FREE_HINTS`), zone, départ, arrivée ; multiplication notée « x »
 
-### Phase E — Autres écrans
+### Phase E — Autres écrans ✅
 - [x] Décider s'il faut ajouter un framework UI (Svelte/React) pour gérer les écrans
   (non : routeur maison `ui/screens.ts`, voir `Decisions.md` du 19/12/2026)
 - [x] Écrans envisagés :
@@ -111,8 +111,14 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
       - débutant 3 à 5 cases, les deux indices ; intermédiaire 5 à 7, départ et arrivée ; avancé 7 à 9, aucun
         (bouton « Indice » caché quand aucun indice n'est proposé).
   - [x] Prévoir de la place pour de futurs boutons (cf phases T et D) : `.menu-buttons` dans `ui/menu.ts`
-- [ ] Cases hexagonales au lieu de carrées : à traiter à part plus tard, pas comme simple réglage de l'écran Paramètres
-  (`areAdjacent` / `neighbours` dans `path.ts`, tracé dans `ui/trace.ts`, affichage de la grille)
+- [x] Cases hexagonales au lieu de carrées : case « Cases hexagonales » dans « Autres réglages » (indépendante du niveau, décochée par défaut)
+  - [x] Grille toujours 5 × 5 ; hexagones à côté plat en haut, colonnes 2 et 4 décalées d'une demi-case vers le bas
+    (symétrie par rapport à l'axe vertical) ; 6 voisines (`GridShape`, `areAdjacent` / `neighbours` / `canExtendPath` dans `path.ts`)
+  - [x] Forme dans `GridConfig.shape` et `Puzzle.shape` ; `secret.ts`, `target.ts` (cibles triviales) et `game.ts` suivent la forme
+  - [x] Affichage : `ui/geometry.ts` (centres des cases), cases découpées en hexagone (`clip-path`), contours en SVG,
+    tracé par les centres, case sous le doigt = centre le plus proche (85 % de la demi-hauteur)
+  - [x] Mesuré : aucun échec de génération en hexagonal (300 énigmes par niveau), moins de 1 ms en moyenne
+  - Indice « zone » gardé tel quel (bande de lignes × colonnes, un peu en escalier avec les hexagones)
 
 
 ### Phase F — Autres fonctionnalités

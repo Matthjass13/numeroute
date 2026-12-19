@@ -19,6 +19,7 @@ import { hintsFor, hintTexts, marksAt } from '../logic/hints';
 import { cellAt, pathToExpression } from '../logic/path';
 import { isPower, isWall, POWER_EXPONENT, type Cell, type Position } from '../logic/types';
 import { createTrace, drawTrace } from './trace';
+import { boardGeometry, hexPoints, type BoardGeometry } from './geometry';
 import { formatExpression, showValue } from './format';
 import type { Screen } from './screens';
 import { loadSettings } from './settings';
@@ -34,6 +35,12 @@ import { settingsToConfig } from '../logic/settings';
 const CLEAR_DELAY_MS = 700;
 /** Part centrale d'une case qui « capte » le doigt : facilite les diagonales. */
 const HITBOX_RATIO = 0.7;
+/**
+ * Hexagones : distance maximale au centre de la case, en part de la demi-hauteur.
+ * Pas de diagonales entre hexagones (toutes les voisines partagent un côté) : la zone peut être plus large.
+ */
+const HEX_HITBOX_RATIO = 0.85;
+const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Délai entre deux cases de l'animation de la solution, en millisecondes. */
 const REVEAL_STEP_MS = 350;
 
@@ -69,6 +76,8 @@ export const mountGame: Screen = (root, navigate) => {
   const revealBtn = root.querySelector<HTMLButtonElement>('.reveal')!;
   const newGameBtn = root.querySelector<HTMLButtonElement>('.new-game')!;
   const trace = createTrace();
+  /** Géométrie de la grille affichée (renderGrid) : centres des cases, pour le tracé et le doigt. */
+  let geometry: BoardGeometry = boardGeometry(5, 'square');
 
   /** Partie en cours ; undefined si sa création a échoué (erreur affichée). */
   let state: GameState | undefined;
@@ -147,6 +156,15 @@ export const mountGame: Screen = (root, navigate) => {
   function renderGrid(game: GameState): void {
     gridEl.innerHTML = '';
     gridEl.style.setProperty('--size', String(game.grid.length));
+    geometry = boardGeometry(game.grid.length, game.shape);
+    const hex = game.shape === 'hex';
+    gridEl.classList.toggle('hex', hex);
+    // Hexagones : grille aux proportions du plateau, cases placées une à une (en % de la grille)
+    gridEl.style.aspectRatio = hex ? `${geometry.width} / ${geometry.height}` : '';
+    const outlines = hex ? document.createElementNS(SVG_NS, 'svg') : null;
+    outlines?.classList.add('outlines');
+    outlines?.setAttribute('viewBox', `0 0 ${geometry.width} ${geometry.height}`);
+    outlines?.setAttribute('aria-hidden', 'true');
     game.grid.forEach((row, r) => {
       row.forEach((symbol, c) => {
         const cell = document.createElement('div');
@@ -164,9 +182,21 @@ export const mountGame: Screen = (root, navigate) => {
         }
         cell.dataset.row = String(r);
         cell.dataset.col = String(c);
+        if (outlines) {
+          const { x, y } = geometry.center({ row: r, col: c });
+          cell.style.left = `${((x - geometry.cellWidth / 2) / geometry.width) * 100}%`;
+          cell.style.top = `${((y - geometry.cellHeight / 2) / geometry.height) * 100}%`;
+          cell.style.width = `${(geometry.cellWidth / geometry.width) * 100}%`;
+          cell.style.height = `${(geometry.cellHeight / geometry.height) * 100}%`;
+          // Contour : un clip-path couperait la bordure CSS, on le dessine en SVG par-dessus
+          const outline = document.createElementNS(SVG_NS, 'polygon');
+          outline.setAttribute('points', hexPoints({ x, y }));
+          outlines.append(outline);
+        }
         gridEl.append(cell);
       });
     });
+    if (outlines) gridEl.append(outlines);
     gridEl.append(trace.svg);
   }
 
@@ -174,7 +204,7 @@ export const mountGame: Screen = (root, navigate) => {
   function updateDisplay(game: GameState): void {
     const value = pathValue(game);
     const reached = isOnTarget(game);
-    drawTrace(trace, game.path, game.grid.length);
+    drawTrace(trace, game.path, geometry);
     trace.svg.classList.toggle('right', reached);
 
     resultEl.classList.remove('right', 'wrong');
@@ -192,6 +222,7 @@ export const mountGame: Screen = (root, navigate) => {
 
   /** Case sous le doigt / la souris, seulement si on est près de son centre. */
   function cellUnder(x: number, y: number): Position | null {
+    if (geometry.shape === 'hex') return hexCellUnder(x, y);
     const cell = document.elementFromPoint(x, y)?.closest<HTMLDivElement>('.cell');
     if (!cell || !gridEl.contains(cell)) return null;
     const rect = cell.getBoundingClientRect();
@@ -201,6 +232,24 @@ export const mountGame: Screen = (root, navigate) => {
       x >= rect.left + marginX && x <= rect.right - marginX && y >= rect.top + marginY && y <= rect.bottom - marginY;
     if (!inside) return null;
     return { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
+  }
+
+  /** Hexagones : case dont le centre est le plus proche du point, s'il en est assez près (HEX_HITBOX_RATIO). */
+  function hexCellUnder(x: number, y: number): Position | null {
+    if (!state) return null;
+    const rect = gridEl.getBoundingClientRect();
+    const point = {
+      x: ((x - rect.left) / rect.width) * geometry.width,
+      y: ((y - rect.top) / rect.height) * geometry.height,
+    };
+    let best: Position | null = null;
+    let bestDistance = Infinity;
+    state.grid.forEach((row, r) => row.forEach((_, c) => {
+      const center = geometry.center({ row: r, col: c });
+      const distance = Math.hypot(center.x - point.x, center.y - point.y);
+      if (distance < bestDistance) [best, bestDistance] = [{ row: r, col: c }, distance];
+    }));
+    return bestDistance <= (HEX_HITBOX_RATIO * geometry.cellHeight) / 2 ? best : null;
   }
 
   gridEl.addEventListener('pointerdown', (event) => {

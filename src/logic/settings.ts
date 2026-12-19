@@ -5,7 +5,7 @@ import { DEFAULT_CONFIG, wallCount, type GameConfig } from './config';
  * Paramètres choisis par le joueur (écran Paramètres) et niveaux de difficulté.
  * Un niveau fixe les opérateurs, le type de cibles, les puissances, les parenthèses,
  * la longueur du chemin secret et les indices proposés ;
- * les murs en sont indépendants. Le niveau affiché n'est pas enregistré : il est retrouvé à partir
+ * les murs et la forme des cases en sont indépendants. Le niveau affiché n'est pas enregistré : il est retrouvé à partir
  * des réglages (levelOf), « personnalisé » si aucun niveau ne correspond.
  * settingsToConfig traduit les paramètres en GameConfig pour createPuzzle.
  */
@@ -16,7 +16,7 @@ export type LevelName = 'debutant' | 'intermediaire' | 'avance';
 export const LEVEL_NAMES: readonly LevelName[] = ['debutant', 'intermediaire', 'avance'];
 
 /** Réglages oui / non des paramètres (cases à cocher de l'écran). */
-export type SettingFlag = 'negatives' | 'fractions' | 'powers' | 'parentheses' | 'startEndHint' | 'zoneHint';
+export type SettingFlag = 'negatives' | 'fractions' | 'powers' | 'parentheses' | 'startEndHint' | 'zoneHint' | 'hexagons';
 
 /** Réglages numériques des paramètres (listes déroulantes de l'écran), bornés par SETTING_RANGES. */
 export type SettingCount = 'walls' | 'minLength' | 'maxLength';
@@ -47,6 +47,8 @@ export interface LevelSettings {
 export interface Settings extends LevelSettings {
   /** Nombre de murs. */
   readonly walls: number;
+  /** Vrai : cases hexagonales ; faux : cases carrées. */
+  readonly hexagons: boolean;
 }
 
 /**
@@ -79,9 +81,10 @@ export const SETTING_RANGES = {
 export const DEFAULT_SETTINGS: Settings = {
   ...LEVELS.avance,
   walls: wallCount(DEFAULT_CONFIG.grid),
+  hexagons: false,
 };
 
-/** Les réglages de `level`, en gardant les murs de `settings`. */
+/** Les réglages de `level`, en gardant les murs et la forme des cases de `settings`. */
 export function applyLevel(settings: Settings, level: LevelName): Settings {
   return { ...settings, ...LEVELS[level] };
 }
@@ -138,6 +141,7 @@ export function settingsToConfig(settings: Settings, base: GameConfig = DEFAULT_
       walls: settings.walls,
       powers: settings.powers ? base.grid.powers : 0,
       parentheses: settings.parentheses ? base.grid.parentheses : 0,
+      shape: settings.hexagons ? 'hex' : 'square',
     },
     target: {
       ...base.target,
@@ -182,5 +186,6 @@ export function parseSettings(value: unknown): Settings {
     startEndHint: flag('startEndHint'),
     zoneHint: flag('zoneHint'),
     walls: count('walls'),
+    hexagons: flag('hexagons'),
   };
 }

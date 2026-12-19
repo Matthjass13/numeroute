@@ -43,10 +43,10 @@ describe('niveaux', () => {
     });
   });
 
-  it('applyLevel change les réglages du niveau et garde les murs', () => {
-    const settings: Settings = { ...DEFAULT_SETTINGS, walls: 2 };
+  it('applyLevel change les réglages du niveau et garde les murs et la forme des cases', () => {
+    const settings: Settings = { ...DEFAULT_SETTINGS, walls: 2, hexagons: true };
     const beginner = applyLevel(settings, 'debutant');
-    expect(beginner).toEqual({ ...LEVELS.debutant, walls: 2 });
+    expect(beginner).toEqual({ ...LEVELS.debutant, walls: 2, hexagons: true });
     expect(levelOf(beginner)).toBe('debutant');
   });
 
@@ -98,6 +98,12 @@ describe('setCount', () => {
 });
 
 describe('settingsToConfig', () => {
+  it('cases hexagonales : forme « hex » ; sinon carrées', () => {
+    expect(settingsToConfig(DEFAULT_SETTINGS).grid.shape).toBe('square');
+    expect(settingsToConfig({ ...DEFAULT_SETTINGS, hexagons: true }).grid.shape).toBe('hex');
+    expect(levelOf({ ...DEFAULT_SETTINGS, hexagons: true })).toBe('avance'); // indépendant du niveau
+  });
+
   it('longueurs du chemin secret et indices proposés', () => {
     const config = settingsToConfig(applyLevel(DEFAULT_SETTINGS, 'intermediaire'));
     expect(config.secret).toEqual({ ...DEFAULT_CONFIG.secret, minLength: 5, maxLength: 7 });
@@ -190,7 +196,7 @@ describe('parseSettings', () => {
     expect(parseSettings(old)).toEqual({
       ...old,
       minLength: DEFAULT_SETTINGS.minLength, maxLength: DEFAULT_SETTINGS.maxLength,
-      startEndHint: DEFAULT_SETTINGS.startEndHint, zoneHint: DEFAULT_SETTINGS.zoneHint,
+      startEndHint: DEFAULT_SETTINGS.startEndHint, zoneHint: DEFAULT_SETTINGS.zoneHint, hexagons: false,
     });
   });
 
