@@ -28,8 +28,15 @@ export type Paren = typeof OPEN_PAREN | typeof CLOSE_PAREN;
 export const WALL = '#';
 export type Wall = typeof WALL;
 
-/** Contenu d'une case : un chiffre, un opérateur, une puissance, une parenthèse ou un mur. */
-export type Cell = Digit | Operator | Power | Paren | Wall;
+/**
+ * Case vide (mode Tetris) : trou laissé en haut d'une colonne quand des cases disparaissent et que les autres tombent.
+ * Comme un mur, aucun chemin ne peut y passer, mais elle n'est pas dessinée.
+ */
+export const EMPTY = ' ';
+export type Empty = typeof EMPTY;
+
+/** Contenu d'une case : un chiffre, un opérateur, une puissance, une parenthèse, un mur ou un trou. */
+export type Cell = Digit | Operator | Power | Paren | Wall | Empty;
 
 /** Vrai si `c` est un chiffre (une case chiffre, ou un caractère d'expression). */
 export function isDigit(c: string): c is Digit {
@@ -54,6 +61,11 @@ export function isParen(c: string): c is Paren {
 /** Vrai si `c` est un mur. */
 export function isWall(c: string): c is Wall {
   return c === WALL;
+}
+
+/** Vrai si `c` est une case vide (mode Tetris). */
+export function isEmpty(c: string): c is Empty {
+  return c === EMPTY;
 }
 
 /** Grille carrée : grid[ligne][colonne]. */

@@ -1,5 +1,5 @@
 import type { Cell, Grid, GridShape, Path, Position } from './types';
-import { isWall } from './types';
+import { isEmpty, isWall } from './types';
 
 /*
  * Fonctions de base sur la grille et les chemins.
@@ -22,9 +22,11 @@ export function cellAt(grid: Grid, pos: Position): Cell {
   return grid[pos.row][pos.col];
 }
 
-/** Vrai si un chemin peut passer par la case `pos` : elle est dans la grille et n'est pas un mur. */
+/** Vrai si un chemin peut passer par la case `pos` : elle est dans la grille et n'est ni un mur ni vide (mode Tetris). */
 export function isOpen(grid: Grid, pos: Position): boolean {
-  return isInside(grid, pos) && !isWall(cellAt(grid, pos));
+  if (!isInside(grid, pos)) return false;
+  const cell = cellAt(grid, pos);
+  return !isWall(cell) && !isEmpty(cell);
 }
 
 /** Toutes les positions de la grille (murs compris), ligne par ligne. */

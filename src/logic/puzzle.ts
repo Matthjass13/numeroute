@@ -1,10 +1,10 @@
-import { CLOSE_PAREN, OPEN_PAREN, type Grid, type GridShape, type Path, type RandomFn } from './types';
+import { CLOSE_PAREN, OPEN_PAREN, isDigit, isOperator, type Grid, type GridShape, type Path, type RandomFn } from './types';
 import type { Fraction } from './fraction';
 import { DEFAULT_CONFIG, type GameConfig } from './config';
-import { generateGrid } from './grid';
+import { generateGrid, shuffleFisherYates } from './grid';
 import { pickSecretLength, pickSecretPath } from './secret';
 import { evaluate } from './expression';
-import { pathToExpression } from './path';
+import { cellAt, openPositions, pathToExpression } from './path';
 
 /** Une énigme : la grille, le nombre à trouver et le chemin secret qui a servi à le créer. */
 export interface Puzzle {
@@ -59,4 +59,38 @@ export function pickPreferredSecret(grid: Grid, length: number, random: RandomFn
     if (secret !== null) return secret;
   }
   return pickSecretPath(grid, length, random, config);
+}
+
+/** Plus court chemin secret possible (« a op b ») : puzzleOnGrid descend jusque-là quand la grille se vide. */
+export const SHORTEST_SECRET = 3;
+
+/**
+ * Énigme sur une grille déjà faite, éventuellement trouée (mode Tetris : cases vides après la chute).
+ * Essaie d'abord, dans un ordre tiré au hasard, les longueurs permises par config.secret (au plus le nombre
+ * de cases restantes), puis les longueurs plus courtes, jusqu'à SHORTEST_SECRET : la partie dure ainsi
+ * le plus longtemps possible. Préfère les chemins avec parenthèses (pickPreferredSecret).
+ *
+ * Renvoie null s'il n'y a plus aucune énigme possible (fin de la partie Tetris).
+ * La forme des cases est celle de config.grid.shape.
+ */
+export function puzzleOnGrid(grid: Grid, config: GameConfig = DEFAULT_CONFIG, random: RandomFn = Math.random): Puzzle | null {
+  const open = openPositions(grid).map((pos) => cellAt(grid, pos));
+  // Il faut au moins deux chiffres et un opérateur (évite de chercher pour rien dans une grille presque vide)
+  if (open.filter(isDigit).length < 2 || !open.some(isOperator)) return null;
+
+  const { minLength, maxLength } = config.secret;
+  const longest = Math.min(maxLength, open.length);
+  const preferred: number[] = [];
+  for (let length = Math.max(minLength, SHORTEST_SECRET); length <= longest; length++) preferred.push(length);
+  shuffleFisherYates(preferred, random);
+  const shorter: number[] = [];
+  for (let length = Math.min(minLength, longest + 1) - 1; length >= SHORTEST_SECRET; length--) shorter.push(length);
+
+  for (const length of [...preferred, ...shorter]) {
+    const secret = pickPreferredSecret(grid, length, random, config);
+    if (secret === null) continue;
+    const target = evaluate(pathToExpression(grid, secret));
+    if (target !== null) return { grid, target, secret, shape: config.grid.shape };
+  }
+  return null;
 }
