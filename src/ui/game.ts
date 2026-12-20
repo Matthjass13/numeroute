@@ -18,7 +18,8 @@ import {
 } from '../logic/game';
 import { hintsFor, hintTexts, marksAt } from '../logic/hints';
 import { cellAt, pathToExpression } from '../logic/path';
-import { isPower, isWall, POWER_EXPONENT, type Cell, type Position } from '../logic/types';
+import { clearedPath } from '../logic/tetris';
+import { isEmpty, isPower, isWall, POWER_EXPONENT, type Cell, type Grid, type GridShape, type Position } from '../logic/types';
 import { createTrace, drawTrace } from './trace';
 import { boardGeometry, hexPoints, type BoardGeometry } from './geometry';
 import { formatClock, formatExpression, showValue } from './format';
@@ -30,8 +31,12 @@ import { settingsToConfig } from '../logic/settings';
  * Écran de jeu : affichage, toucher / souris et minuteurs.
  * Les règles et l'état de la partie sont dans '../logic/game' : ici, on appelle ses fonctions
  * puis on redessine (updateDisplay pour le tracé et le résultat, updateHints pour le reste).
- * Le même écran sert à plusieurs modes de jeu (GameMode) : partie normale (mountGame), défi du jour (ui/daily.ts).
+ * Le même écran sert à plusieurs modes de jeu (GameMode) : partie normale (mountGame), défi du jour (ui/daily.ts),
+ * mode Tetris (ui/tetris.ts : plusieurs manches à la suite, voir GameMode.next).
  */
+
+/** Suite d'une manche finie (GameMode.next) : la manche suivante, ou la fin de la partie avec la grille finale. */
+export type NextRound = { game: GameState } | { over: true; grid: Grid; message: string };
 
 /** Ce qui change d'un mode de jeu à l'autre sur l'écran de jeu. */
 export interface GameMode {
@@ -47,6 +52,12 @@ export interface GameMode {
   onEnd?(state: GameState): void;
   /** Texte à partager une fois la partie finie : bouton « Partager » s'il est donné. */
   shareText?(state: GameState): string;
+  /**
+   * Plusieurs manches à la suite (mode Tetris) : appelé quand une manche est finie, une fois les cases
+   * effacées (clearedPath) disparues en fondu. Renvoie la manche suivante, ou la fin de la partie ;
+   * null : rien ne change. Absent : une seule manche.
+   */
+  next?(state: GameState): NextRound | null;
 }
 
 /** Partie normale : énigme selon les paramètres du joueur, « Rejouer » pour en avoir une autre. */
@@ -75,10 +86,17 @@ const REVEAL_STEP_MS = 350;
 const CLOCK_STEP_MS = 250;
 /** Durée du message « Copié ! » sur le bouton « Partager », en millisecondes. */
 const COPIED_MS = 2000;
+/** Plusieurs manches (GameMode.next) : pause avant le fondu après une victoire, en millisecondes. */
+const WIN_PAUSE_MS = 600;
+/** Plusieurs manches : pause avant le fondu, une fois la solution entièrement dessinée, en millisecondes. */
+const SOLUTION_PAUSE_MS = 1500;
+/** Durée du fondu des cases effacées (comme la transition de .cell.vanishing dans style.css), en millisecondes. */
+const FADE_MS = 400;
 
-/** Classes CSS d'une case selon son contenu (hors marques des indices) : « cell », plus « wall » ou « power ». */
+/** Classes CSS d'une case selon son contenu (hors marques des indices) : « cell », plus « wall », « empty » ou « power ». */
 function cellClasses(symbol: Cell): string[] {
   if (isWall(symbol)) return ['cell', 'wall'];
+  if (isEmpty(symbol)) return ['cell', 'empty'];
   if (isPower(symbol)) return ['cell', 'power'];
   return ['cell'];
 }
@@ -130,10 +148,12 @@ export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: Gam
   let revealTimer: number | undefined;
   let clockTimer: number | undefined;
   let copiedTimer: number | undefined;
+  let nextTimer: number | undefined;
 
   function start(): void {
     window.clearTimeout(clearTimer);
     window.clearInterval(revealTimer);
+    window.clearTimeout(nextTimer);
     dragging = false;
     try {
       state = mode.createGame();
@@ -142,16 +162,66 @@ export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: Gam
       showError(error);
       return;
     }
+    show(state);
+  }
+
+  /** Affiche la partie (ou la manche) `game`. */
+  function show(game: GameState): void {
+    state = game;
     resultEl.classList.remove('error');
+    updateTitle();
+    showValue(targetEl, game.target);
+    lengthEl.textContent = `Chemin de ${game.secret.length} cases`;
+    renderGrid(game.grid, game.shape);
+    updateDisplay(game);
+    updateHints(game);
+    updateClock();
+  }
+
+  /** Titre du mode (relu à chaque manche : score du mode Tetris). */
+  function updateTitle(): void {
     const title = mode.title?.();
     titleEl.hidden = !title;
     titleEl.textContent = title ?? '';
-    showValue(targetEl, state.target);
-    lengthEl.textContent = `Chemin de ${state.secret.length} cases`;
-    renderGrid(state);
-    updateDisplay(state);
-    updateHints(state);
-    updateClock();
+  }
+
+  /**
+   * Plusieurs manches (GameMode.next) : après une pause de `pause` ms, les cases effacées disparaissent en fondu,
+   * puis la manche suivante s'affiche (ou la fin de la partie).
+   */
+  function scheduleNext(game: GameState, pause: number): void {
+    if (!mode.next) return;
+    window.clearTimeout(nextTimer);
+    nextTimer = window.setTimeout(() => {
+      for (const pos of clearedPath(game) ?? []) {
+        gridEl.querySelector(`.cell[data-row="${pos.row}"][data-col="${pos.col}"]`)?.classList.add('vanishing');
+      }
+      drawTrace(trace, [], geometry);
+      nextTimer = window.setTimeout(() => {
+        const next = mode.next?.(game);
+        if (!next) return;
+        if ('game' in next) show(next.game);
+        else showOver(next.grid, game.shape, next.message);
+      }, FADE_MS);
+    }, pause);
+  }
+
+  /** Fin de la partie à plusieurs manches : grille finale, sans cible ; seul « Rejouer » reste utile. */
+  function showOver(grid: Grid, shape: GridShape, message: string): void {
+    state = undefined;
+    updateTitle();
+    targetEl.textContent = 'Fini';
+    lengthEl.textContent = 'Plus aucune cible possible';
+    resultEl.classList.remove('right', 'wrong');
+    resultEl.textContent = '';
+    renderGrid(grid, shape);
+    trace.svg.classList.remove('right');
+    drawTrace(trace, [], geometry);
+    const item = document.createElement('li');
+    item.textContent = message;
+    hintsEl.replaceChildren(item);
+    hintBtn.disabled = true;
+    revealBtn.disabled = true;
   }
 
   /** Affiche le temps de jeu (mode avec chronomètre). */
@@ -235,15 +305,16 @@ export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: Gam
       if (isSolutionShown(game)) {
         window.clearInterval(revealTimer);
         updateHints(game);
+        scheduleNext(game, SOLUTION_PAUSE_MS);
       }
     }, REVEAL_STEP_MS);
   }
 
-  function renderGrid(game: GameState): void {
+  function renderGrid(grid: Grid, shape: GridShape): void {
     gridEl.innerHTML = '';
-    gridEl.style.setProperty('--size', String(game.grid.length));
-    geometry = boardGeometry(game.grid.length, game.shape);
-    const hex = game.shape === 'hex';
+    gridEl.style.setProperty('--size', String(grid.length));
+    geometry = boardGeometry(grid.length, shape);
+    const hex = shape === 'hex';
     gridEl.classList.toggle('hex', hex);
     // Hexagones : grille aux proportions du plateau, cases placées une à une (en % de la grille)
     gridEl.style.aspectRatio = hex ? `${geometry.width} / ${geometry.height}` : '';
@@ -251,7 +322,7 @@ export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: Gam
     outlines?.classList.add('outlines');
     outlines?.setAttribute('viewBox', `0 0 ${geometry.width} ${geometry.height}`);
     outlines?.setAttribute('aria-hidden', 'true');
-    game.grid.forEach((row, r) => {
+    grid.forEach((row, r) => {
       row.forEach((symbol, c) => {
         const cell = document.createElement('div');
         // Mur : case noire, sans texte
@@ -263,12 +334,12 @@ export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: Gam
           exponent.textContent = String(POWER_EXPONENT[symbol]);
           cell.setAttribute('aria-label', symbol === '²' ? 'au carré' : 'au cube');
           cell.append(exponent);
-        } else if (!isWall(symbol)) {
-          cell.textContent = symbol; // mur : case noire, sans texte
+        } else if (!isWall(symbol) && !isEmpty(symbol)) {
+          cell.textContent = symbol; // mur : case noire, sans texte ; case vide : rien
         }
         cell.dataset.row = String(r);
         cell.dataset.col = String(c);
-        if (outlines) {
+        if (outlines && !isEmpty(symbol)) {
           const { x, y } = geometry.center({ row: r, col: c });
           cell.style.left = `${((x - geometry.cellWidth / 2) / geometry.width) * 100}%`;
           cell.style.top = `${((y - geometry.cellHeight / 2) / geometry.height) * 100}%`;
@@ -363,6 +434,7 @@ export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: Gam
     if (finishPath(game)) {
       onEnd(game);
       updateHints(game);
+      scheduleNext(game, WIN_PAUSE_MS);
       return;
     }
     clearTimer = window.setTimeout(() => {
@@ -405,5 +477,6 @@ export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: Gam
     window.clearInterval(revealTimer);
     window.clearInterval(clockTimer);
     window.clearTimeout(copiedTimer);
+    window.clearTimeout(nextTimer);
   };
 }

@@ -117,6 +117,19 @@ body {
   cursor: default;
 }
 
+/* Case vide (mode Tetris) : trou laissé par la chute des cases, infranchissable, non dessiné */
+.cell.empty {
+  border-color: transparent;
+  cursor: default;
+}
+
+/* Mode Tetris : cases du chemin trouvé qui disparaissent (durée = FADE_MS dans ui/game.ts) */
+.cell.vanishing {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 400ms ease-in, transform 400ms ease-in;
+}
+
 /* Puissance : petit 2 ou 3 en haut à droite de la case */
 .cell.power {
   place-items: start end;

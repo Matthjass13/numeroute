@@ -28,7 +28,7 @@ Le jeu doit également facilement être testable par moi sur ordinateur.
 ```
 src/
   logic/          # Logique du jeu en TypeScript pur, sans DOM (testée dans tests/)
-    types.ts      #   types partagés (Grid, Position, Path…), isDigit / isOperator / isPower / isWall
+    types.ts      #   types partagés (Grid, Position, Path…), isDigit / isOperator / isPower / isWall / isEmpty
     config.ts     #   réglages d'une partie (GameConfig, DEFAULT_CONFIG) : base des niveaux de difficulté
     path.ts       #   accès à la grille (cellAt, neighbours…), voisinage et chemins
     expression.ts #   évaluation des expressions (tokenize, analyseur récursif, OPERATOR_TABLE)
@@ -42,12 +42,14 @@ src/
     settings.ts   #   paramètres du joueur, niveaux LEVELS, levelOf, settingsToConfig, parseSettings
     random.ts     #   générateur reproductible seededRandom, graine hashSeed (défi du jour, tests)
     daily.ts      #   défi du jour : dailyChallenge(date), niveau du jour, enregistrement DailyRecord, shareText
+    tetris.ts     #   mode Tetris : manches à la suite, cases effacées puis chute (applyGravity), score
   ui/             # Affichage, écrans, styles et gestion du toucher
     screens.ts    #   navigation entre écrans (type Screen, adresse #menu / #jeu), sans framework
     menu.ts       #   menu principal
     settings.ts   #   écran Paramètres, loadSettings (localStorage)
     game.ts       #   écran de jeu : DOM, toucher / souris, minuteurs (appelle logic/game.ts), selon un GameMode
     daily.ts      #   écran du défi du jour (#defi) : GameMode du défi, localStorage
+    tetris.ts     #   écran du mode Tetris (#tetris) : GameMode à plusieurs manches (next)
     trace.ts      #   tracé SVG du chemin
     geometry.ts   #   géométrie affichée (centres des cases carrées ou hexagonales, contour d'un hexagone)
     format.ts     #   affichage des valeurs (fractions) et des expressions
@@ -115,6 +117,9 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
   `createPuzzle(config, random)` pour une énigme reproductible (même graine → même énigme, `seededRandom` de `random.ts`).
   Un mode qui garde l'écran de jeu = un `GameMode` (`ui/game.ts` : création de la partie, titre, « Rejouer », chronomètre,
   fin de partie, partage) passé à `mountGameScreen`, comme `ui/daily.ts`.
+- **Mode Tetris** : règles dans `logic/tetris.ts` (`nextRound` : score, cases effacées, chute, manche suivante) ;
+  cible dans une grille trouée : `puzzleOnGrid` (`puzzle.ts`) ; case vide : `EMPTY` / `isEmpty` (`types.ts`), classe CSS `empty`.
+  Un mode à plusieurs manches donne `next` dans son `GameMode` (fondu : `FADE_MS`, `.cell.vanishing`).
 - **Défi du jour** : réglages dans `logic/daily.ts` (`DAILY_LEVELS` par jour de la semaine, `DAILY_WALLS`, numéro 1 = `DAILY_EPOCH`).
   Toute modification de la génération change les défis : mettre à jour le test « empreinte » de `tests/daily.test.ts`.
 

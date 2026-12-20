@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
 **Date de dernière mise à jour** : 20/12/2026
-**Phase / tâche actuelle** : Phase Q (défi du jour) faite, à tester sur téléphone ; date du défi n° 1 (`DAILY_EPOCH`) à fixer au jour de la mise en ligne. Prochaine : Phase T (mode Tetris)
+**Phase / tâche actuelle** : Phases Q (défi du jour) et T (mode Tetris) faites, à tester sur téléphone ; date du défi n° 1 (`DAILY_EPOCH`) à fixer au jour de la mise en ligne
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -146,10 +146,19 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   - [ ] Bonus : chemin utilisant les 4 opérateurs, chemin plus long que la solution secrète…
 - [ ] Après avoir fait quelques parties, génération d'un historique avec l'expression trouvée et le résultat à viser
 
-### Phase T — Mode Tetris
-- [ ] Quand le joueur trouve une solution, les cases sélectionnées disparaissent.
+### Phase T — Mode Tetris ✅
+- [x] Quand le joueur trouve une solution, les cases sélectionnées disparaissent.
   Les cases au dessus tombent et le joueur doit trouver la prochaine valeur dans le tableau partiel.
-- [ ] Ajouter un bouton sur l'écran principal qui mène vers ce mode de jeu
+  - [x] Case vide `EMPTY` / `isEmpty` (`types.ts`), refusée par `isOpen` (`path.ts`) : trous en haut des colonnes, pas de nouvelles cases
+  - [x] `logic/tetris.ts` : `removeCells`, `applyGravity`, `clearedPath` (chemin du joueur, ou solution après abandon),
+    `newTetris` (grille pleine, sans murs, réglages du joueur), `nextRound` (score, chute, cible suivante ou fin)
+  - [x] `puzzleOnGrid` (`puzzle.ts`) : cible dans une grille trouée ; longueurs du niveau, puis plus courtes jusqu'à 3 ; null = fin de partie
+  - [x] Score : cibles trouvées et cases effacées par le joueur (la solution demandée ne rapporte rien), affiché en titre
+  - [x] Écran de jeu : `GameMode.next` (manches à la suite), fondu des cases effacées (`.cell.vanishing`), écran de fin
+- [x] Ajouter un bouton sur l'écran principal qui mène vers ce mode de jeu (« Mode Tetris », écran `#tetris`, `ui/tetris.ts`)
+- Pour plus tard :
+  - [ ] Chute animée case par case (Phase G)
+  - [ ] Meilleur score enregistré dans `localStorage`, affiché dans le menu
 
 ### Phase Q — Défi Quotidien (anciennement « Phase D — Mode défi du jour »)
 - [x] Même grille pour tout le monde chaque jour (`logic/daily.ts`, `dailyChallenge(date)`) :

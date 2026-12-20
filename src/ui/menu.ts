@@ -4,7 +4,7 @@ import { isDailyDone } from './daily';
 
 /*
  * Menu principal : titre et boutons vers les autres écrans.
- * Chaque mode de jeu a son bouton dans `.menu-buttons` (le futur mode Tetris y ajoutera le sien).
+ * Chaque mode de jeu a son bouton dans `.menu-buttons`.
  */
 export const mountMenu: Screen = (root, navigate) => {
   root.innerHTML = `
@@ -13,6 +13,7 @@ export const mountMenu: Screen = (root, navigate) => {
       <div class="menu-buttons">
         <button class="play" type="button">Jouer</button>
         <button class="daily" type="button">Défi du jour</button>
+        <button class="tetris" type="button">Mode Tetris</button>
         <button class="settings-btn" type="button">Paramètres</button>
       </div>
       <p class="current-level"></p>
@@ -24,6 +25,7 @@ export const mountMenu: Screen = (root, navigate) => {
   // Défi déjà fait aujourd'hui : coché (on peut quand même revoir sa partie et la partager)
   if (isDailyDone()) dailyBtn.textContent = 'Défi du jour ✓';
   dailyBtn.addEventListener('click', () => navigate('defi'));
+  root.querySelector<HTMLButtonElement>('.tetris')!.addEventListener('click', () => navigate('tetris'));
   root.querySelector<HTMLButtonElement>('.settings-btn')!.addEventListener('click', () => navigate('parametres'));
   return () => {};
 };
