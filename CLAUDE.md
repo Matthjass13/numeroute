@@ -40,11 +40,14 @@ src/
     game.ts       #   état d'une partie et actions du joueur (tracer, gagner, indice, abandon)
     hints.ts      #   liste des indices HINTS (texte + cases marquées)
     settings.ts   #   paramètres du joueur, niveaux LEVELS, levelOf, settingsToConfig, parseSettings
+    random.ts     #   générateur reproductible seededRandom, graine hashSeed (défi du jour, tests)
+    daily.ts      #   défi du jour : dailyChallenge(date), niveau du jour, enregistrement DailyRecord, shareText
   ui/             # Affichage, écrans, styles et gestion du toucher
     screens.ts    #   navigation entre écrans (type Screen, adresse #menu / #jeu), sans framework
     menu.ts       #   menu principal
     settings.ts   #   écran Paramètres, loadSettings (localStorage)
-    game.ts       #   écran de jeu : DOM, toucher / souris, minuteurs (appelle logic/game.ts)
+    game.ts       #   écran de jeu : DOM, toucher / souris, minuteurs (appelle logic/game.ts), selon un GameMode
+    daily.ts      #   écran du défi du jour (#defi) : GameMode du défi, localStorage
     trace.ts      #   tracé SVG du chemin
     geometry.ts   #   géométrie affichée (centres des cases carrées ou hexagonales, contour d'un hexagone)
     format.ts     #   affichage des valeurs (fractions) et des expressions
@@ -108,7 +111,11 @@ Prérequis : Node.js (LTS), puis `npm install` après un clone.
   case sous le doigt = centre le plus proche) ; réglage `hexagons` dans `Settings`.
 - **Nouvel écran** : une fonction `Screen` (remplit `root`, renvoie son nettoyage : minuteurs…) dans `src/ui/`,
   son nom dans `ScreenName` (`screens.ts`), son entrée dans `main.ts`, un bouton dans `.menu-buttons` (`menu.ts`).
-- **Mode de jeu, score** : actions du joueur dans `logic/game.ts` ; `createPuzzle(config, random)` pour une énigme
-  reproductible (même graine → même énigme).
+- **Mode de jeu, score** : actions du joueur dans `logic/game.ts` (chronomètre : `startedAt`, `endedAt`, `elapsedMs`) ;
+  `createPuzzle(config, random)` pour une énigme reproductible (même graine → même énigme, `seededRandom` de `random.ts`).
+  Un mode qui garde l'écran de jeu = un `GameMode` (`ui/game.ts` : création de la partie, titre, « Rejouer », chronomètre,
+  fin de partie, partage) passé à `mountGameScreen`, comme `ui/daily.ts`.
+- **Défi du jour** : réglages dans `logic/daily.ts` (`DAILY_LEVELS` par jour de la semaine, `DAILY_WALLS`, numéro 1 = `DAILY_EPOCH`).
+  Toute modification de la génération change les défis : mettre à jour le test « empreinte » de `tests/daily.test.ts`.
 
 ## Points d'attention connus

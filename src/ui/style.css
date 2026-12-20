@@ -365,3 +365,17 @@ body {
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
+
+/* Défi du jour : titre (numéro, niveau) et chronomètre, au-dessus de la cible */
+.game .mode-title {
+  margin: 0 0 -26px;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.game .clock {
+  margin: 0 0 -12px;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}

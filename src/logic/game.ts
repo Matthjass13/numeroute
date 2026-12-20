@@ -23,11 +23,23 @@ export interface GameState extends Puzzle {
   /** Nombre d'indices déjà donnés (0 à hints.length). */
   hintsShown: number;
   status: GameStatus;
+  /** Début de la partie (chronomètre), en millisecondes (comme Date.now()). */
+  startedAt: number;
+  /** Fin de la partie (victoire ou abandon) ; null tant qu'elle est en cours. */
+  endedAt: number | null;
 }
 
-/** Nouvelle partie sur l'énigme `puzzle`, pas encore jouée, avec les indices `hints` (tous par défaut), aucun encore donné. */
-export function newGame(puzzle: Puzzle, hints: readonly Hint[] = HINTS): GameState {
-  return { ...puzzle, hints, path: [], hintsShown: 0, status: 'playing' };
+/**
+ * Nouvelle partie sur l'énigme `puzzle`, pas encore jouée, avec les indices `hints` (tous par défaut), aucun encore donné.
+ * Le chronomètre part de `now` (maintenant par défaut).
+ */
+export function newGame(puzzle: Puzzle, hints: readonly Hint[] = HINTS, now: number = Date.now()): GameState {
+  return { ...puzzle, hints, path: [], hintsShown: 0, status: 'playing', startedAt: now, endedAt: null };
+}
+
+/** Temps de jeu en millisecondes : jusqu'à la fin de la partie, ou jusqu'à `now` si elle est en cours. */
+export function elapsedMs(state: GameState, now: number = Date.now()): number {
+  return Math.max(0, (state.endedAt ?? now) - state.startedAt);
 }
 
 /** Partie terminée (gagnée ou abandonnée) : on ne peut plus tracer ni demander d'indice. */
@@ -76,12 +88,13 @@ export function visitCell(state: GameState, pos: Position): boolean {
 }
 
 /**
- * Le joueur lève le doigt. Si le chemin vaut la cible, la partie est gagnée : renvoie vrai.
+ * Le joueur lève le doigt. Si le chemin vaut la cible, la partie est gagnée (chronomètre arrêté à `now`) : renvoie vrai.
  * Sinon renvoie faux ; le chemin reste affiché jusqu'à clearPath.
  */
-export function finishPath(state: GameState): boolean {
+export function finishPath(state: GameState, now: number = Date.now()): boolean {
   if (isOver(state) || !isOnTarget(state)) return false;
   state.status = 'won';
+  state.endedAt = now;
   return true;
 }
 
@@ -102,10 +115,11 @@ export function showNextHint(state: GameState): boolean {
   return true;
 }
 
-/** Abandon : la partie est finie sans victoire, le tracé est effacé (la solution va être dessinée). */
-export function giveUp(state: GameState): boolean {
+/** Abandon : la partie est finie sans victoire (chronomètre arrêté à `now`), le tracé est effacé (la solution va être dessinée). */
+export function giveUp(state: GameState, now: number = Date.now()): boolean {
   if (isOver(state)) return false;
   state.status = 'revealed';
+  state.endedAt = now;
   state.path = [];
   return true;
 }

@@ -1,7 +1,7 @@
 # Plan de développement — Numéroute
 
-**Date de dernière mise à jour** : 19/12/2026
-**Phase / tâche actuelle** : Phase E terminée (menu, Paramètres, niveaux, indices, cases hexagonales) ; prochaines : Phase D (défi du jour) et Phase T (mode Tetris)
+**Date de dernière mise à jour** : 20/12/2026
+**Phase / tâche actuelle** : Phase Q (défi du jour) faite, à tester sur téléphone ; date du défi n° 1 (`DAILY_EPOCH`) à fixer au jour de la mise en ligne. Prochaine : Phase T (mode Tetris)
 
 ## Objectif
 Créer un jeu dans lequel le joueur doit trouver dans une grille une expression qui soit égale au nombre affiché.
@@ -110,7 +110,7 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
         « Indice de départ et d'arrivée », « Indice de zone » (`HintConfig`, `hintsFor`) ;
       - débutant 3 à 5 cases, les deux indices ; intermédiaire 5 à 7, départ et arrivée ; avancé 7 à 9, aucun
         (bouton « Indice » caché quand aucun indice n'est proposé).
-  - [x] Prévoir de la place pour de futurs boutons (cf phases T et D) : `.menu-buttons` dans `ui/menu.ts`
+  - [x] Prévoir de la place pour de futurs boutons (cf phases T et Q) : `.menu-buttons` dans `ui/menu.ts`
 - [x] Cases hexagonales au lieu de carrées : case « Cases hexagonales » dans « Autres réglages » (indépendante du niveau, décochée par défaut)
   - [x] Grille toujours 5 × 5 ; hexagones à côté plat en haut, colonnes 2 et 4 décalées d'une demi-case vers le bas
     (symétrie par rapport à l'axe vertical) ; 6 voisines (`GridShape`, `areAdjacent` / `neighbours` / `canExtendPath` dans `path.ts`)
@@ -151,10 +151,24 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
   Les cases au dessus tombent et le joueur doit trouver la prochaine valeur dans le tableau partiel.
 - [ ] Ajouter un bouton sur l'écran principal qui mène vers ce mode de jeu
 
-### Phase D — Mode défi du jour
-- [ ] même grille pour tout le monde chaque jour (générateur aléatoire initialisé avec la date,
-  comme `seededRandom`, passé à `createPuzzle`), résultat partageable façon Wordle (« Numéroute #12 — trouvé en 1 min 20 ») Les défis prendraient des configurations de difficulté élevées.
-- [ ] Ajouter un bouton sur l'écran principal qui mène vers ce mode de jeu
+### Phase Q — Défi Quotidien (anciennement « Phase D — Mode défi du jour »)
+- [x] Même grille pour tout le monde chaque jour (`logic/daily.ts`, `dailyChallenge(date)`) :
+  - [x] générateur initialisé avec la date locale (`seededRandom` déplacé dans `logic/random.ts`, graine `hashSeed` de « numeroute-AAAA-MM-JJ »),
+    changement de défi à minuit heure locale ; numéro du défi compté depuis `DAILY_EPOCH` (n° 1)
+  - [x] niveau selon le jour (`DAILY_LEVELS`) : débutant lundi et mardi, intermédiaire mercredi et jeudi, avancé du vendredi au dimanche ;
+    cases carrées ou hexagonales tirées au sort chaque jour ; 5 murs ; aucun indice ; paramètres du joueur ignorés
+  - [x] test « empreinte » des 3 premiers défis (`tests/daily.test.ts`) : signale qu'une modification de la génération change les défis
+- [x] Chronomètre dans l'état de la partie (`startedAt`, `endedAt`, `elapsedMs` dans `logic/game.ts`), affiché dans le défi
+- [x] Écran `#defi` (`ui/daily.ts`) : l'écran de jeu paramétré par un `GameMode` (`ui/game.ts`), sans « Rejouer »
+- [x] Partie du jour enregistrée dans `localStorage` dès son début (`DailyRecord`) : un rechargement garde le chronomètre,
+  une partie finie s'affiche telle quelle (on ne joue le défi qu'une fois)
+- [x] Résultat partageable façon Wordle (`shareText` : « Numéroute #12 (Débutant) — trouvé en 1 min 20 s » + lien) :
+  bouton « Partager » en fin de partie (feuille de partage du téléphone, sinon presse-papier)
+- [x] Bouton « Défi du jour » sur l'écran principal (« ✓ » une fois le défi du jour terminé)
+- [ ] Le jour de la mise en ligne sur `main` : mettre cette date dans `DAILY_EPOCH` (`logic/daily.ts`) et le test de `dayNumber`
+- Pour plus tard :
+  - [ ] Archive des défis passés (rejouer le défi d'un jour précédent : `dailyChallenge(date)` le permet déjà)
+  - [ ] Statistiques (défis joués, réussis, série de jours consécutifs, temps moyen), à garder dans `localStorage`
 
 ### Phase G — Amélioration des graphismes
 - [ ] Rendre le jeu un peu moins basique visuellement
@@ -165,6 +179,8 @@ sur le chemin secret et d'indices. Chaque étape ne change pas le comportement d
 
 ### Phase P — Confort mobile
 - [ ] PWA : installable sur l'écran d'accueil, plein écran, et ouvrable hors ligne même après fermeture de l'onglet (service worker)
+- [ ] Dans les écrans de jeu, faire en sorte que tout soit visible sans avoir à scroller
+
 - [ ] Vibration à la victoire (`navigator.vibrate`, Android uniquement)
 
 ### Phase M — Maintenance 

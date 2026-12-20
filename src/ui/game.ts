@@ -1,6 +1,7 @@
 import { createPuzzle } from '../logic/puzzle';
 import {
   clearPath,
+  elapsedMs,
   finishPath,
   giveUp,
   hintsLeft,
@@ -20,8 +21,8 @@ import { cellAt, pathToExpression } from '../logic/path';
 import { isPower, isWall, POWER_EXPONENT, type Cell, type Position } from '../logic/types';
 import { createTrace, drawTrace } from './trace';
 import { boardGeometry, hexPoints, type BoardGeometry } from './geometry';
-import { formatExpression, showValue } from './format';
-import type { Screen } from './screens';
+import { formatClock, formatExpression, showValue } from './format';
+import type { Navigate, Screen } from './screens';
 import { loadSettings } from './settings';
 import { settingsToConfig } from '../logic/settings';
 
@@ -29,7 +30,34 @@ import { settingsToConfig } from '../logic/settings';
  * Écran de jeu : affichage, toucher / souris et minuteurs.
  * Les règles et l'état de la partie sont dans '../logic/game' : ici, on appelle ses fonctions
  * puis on redessine (updateDisplay pour le tracé et le résultat, updateHints pour le reste).
+ * Le même écran sert à plusieurs modes de jeu (GameMode) : partie normale (mountGame), défi du jour (ui/daily.ts).
  */
+
+/** Ce qui change d'un mode de jeu à l'autre sur l'écran de jeu. */
+export interface GameMode {
+  /** Crée la partie à afficher (peut lever une erreur, affichée à l'écran). */
+  createGame(): GameState;
+  /** Titre au-dessus de la cible (« Défi #12 — Débutant »), lu après createGame ; aucun si absent. */
+  title?(): string;
+  /** Bouton « Rejouer » (nouvelle partie). */
+  replay: boolean;
+  /** Chronomètre affiché. */
+  timer: boolean;
+  /** Appelé quand la partie se termine (victoire ou abandon), pour l'enregistrer. */
+  onEnd?(state: GameState): void;
+  /** Texte à partager une fois la partie finie : bouton « Partager » s'il est donné. */
+  shareText?(state: GameState): string;
+}
+
+/** Partie normale : énigme selon les paramètres du joueur, « Rejouer » pour en avoir une autre. */
+const NORMAL_MODE: GameMode = {
+  createGame() {
+    const config = settingsToConfig(loadSettings());
+    return newGame(createPuzzle(config), hintsFor(config.hints));
+  },
+  replay: true,
+  timer: false,
+};
 
 /** Délai avant d'effacer un chemin raté, en millisecondes. */
 const CLEAR_DELAY_MS = 700;
@@ -43,6 +71,10 @@ const HEX_HITBOX_RATIO = 0.85;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Délai entre deux cases de l'animation de la solution, en millisecondes. */
 const REVEAL_STEP_MS = 350;
+/** Délai entre deux mises à jour du chronomètre affiché, en millisecondes. */
+const CLOCK_STEP_MS = 250;
+/** Durée du message « Copié ! » sur le bouton « Partager », en millisecondes. */
+const COPIED_MS = 2000;
 
 /** Classes CSS d'une case selon son contenu (hors marques des indices) : « cell », plus « wall » ou « power ». */
 function cellClasses(symbol: Cell): string[] {
@@ -51,9 +83,14 @@ function cellClasses(symbol: Cell): string[] {
   return ['cell'];
 }
 
-export const mountGame: Screen = (root, navigate) => {
+export const mountGame: Screen = (root, navigate) => mountGameScreen(root, navigate, NORMAL_MODE);
+
+/** Monte l'écran de jeu dans `root` pour le mode `mode` ; renvoie son nettoyage (comme un Screen). */
+export function mountGameScreen(root: HTMLElement, navigate: Navigate, mode: GameMode): () => void {
   root.innerHTML = `
     <main class="game">
+      <p class="mode-title" hidden></p>
+      <div class="clock" aria-label="Temps de jeu" hidden></div>
       <div class="target" aria-label="Nombre à trouver"></div>
       <div class="length"></div>
       <div class="result" aria-live="polite">?</div>
@@ -62,6 +99,7 @@ export const mountGame: Screen = (root, navigate) => {
       <div class="actions">
         <button class="hint" type="button">Indice</button>
         <button class="reveal" type="button">Solution</button>
+        <button class="share" type="button" hidden>Partager</button>
         <button class="new-game" type="button">Rejouer</button>
         <button class="back" type="button">Menu</button>
       </div>
@@ -75,6 +113,11 @@ export const mountGame: Screen = (root, navigate) => {
   const hintBtn = root.querySelector<HTMLButtonElement>('.hint')!;
   const revealBtn = root.querySelector<HTMLButtonElement>('.reveal')!;
   const newGameBtn = root.querySelector<HTMLButtonElement>('.new-game')!;
+  const shareBtn = root.querySelector<HTMLButtonElement>('.share')!;
+  const titleEl = root.querySelector<HTMLParagraphElement>('.mode-title')!;
+  const clockEl = root.querySelector<HTMLDivElement>('.clock')!;
+  newGameBtn.hidden = !mode.replay;
+  clockEl.hidden = !mode.timer;
   const trace = createTrace();
   /** Géométrie de la grille affichée (renderGrid) : centres des cases, pour le tracé et le doigt. */
   let geometry: BoardGeometry = boardGeometry(5, 'square');
@@ -85,25 +128,66 @@ export const mountGame: Screen = (root, navigate) => {
   let dragging = false;
   let clearTimer: number | undefined;
   let revealTimer: number | undefined;
+  let clockTimer: number | undefined;
+  let copiedTimer: number | undefined;
 
   function start(): void {
     window.clearTimeout(clearTimer);
     window.clearInterval(revealTimer);
     dragging = false;
     try {
-      const config = settingsToConfig(loadSettings());
-      state = newGame(createPuzzle(config), hintsFor(config.hints));
+      state = mode.createGame();
     } catch (error) {
       state = undefined;
       showError(error);
       return;
     }
     resultEl.classList.remove('error');
+    const title = mode.title?.();
+    titleEl.hidden = !title;
+    titleEl.textContent = title ?? '';
     showValue(targetEl, state.target);
     lengthEl.textContent = `Chemin de ${state.secret.length} cases`;
     renderGrid(state);
     updateDisplay(state);
     updateHints(state);
+    updateClock();
+  }
+
+  /** Affiche le temps de jeu (mode avec chronomètre). */
+  function updateClock(): void {
+    if (mode.timer && state) clockEl.textContent = formatClock(elapsedMs(state));
+  }
+
+  /** Fin de la partie (victoire ou abandon) : chronomètre arrêté, enregistrement par le mode. */
+  function onEnd(game: GameState): void {
+    updateClock();
+    mode.onEnd?.(game);
+  }
+
+  /** Partage du résultat : feuille de partage du téléphone, sinon copie dans le presse-papier. */
+  async function share(): Promise<void> {
+    if (!state || !mode.shareText) return;
+    const text = `${mode.shareText(state)}\n${window.location.origin}${window.location.pathname}#defi`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return; // partage annulé
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      shareBtn.textContent = 'Copié !';
+      window.clearTimeout(copiedTimer);
+      copiedTimer = window.setTimeout(() => (shareBtn.textContent = 'Partager'), COPIED_MS);
+    } catch {
+      // Ni partage ni presse-papier : le texte est écrit sous la grille, à copier à la main
+      const item = document.createElement('li');
+      item.textContent = text;
+      hintsEl.append(item);
+    }
   }
 
   /** Affiche les indices déjà donnés (cases marquées, textes) et l'état des boutons. */
@@ -133,12 +217,14 @@ export const mountGame: Screen = (root, navigate) => {
     hintBtn.disabled = remaining === 0 || isOver(game);
     hintBtn.textContent = remaining === 0 ? 'Plus d’indice' : `Indice (${remaining})`;
     revealBtn.disabled = isOver(game);
+    shareBtn.hidden = !mode.shareText || !isOver(game);
   }
 
   /** Abandon : efface le tracé du joueur puis dessine le chemin secret case par case. */
   function revealSolution(): void {
     if (!state || !giveUp(state)) return;
     const game = state;
+    onEnd(game);
     window.clearTimeout(clearTimer);
     dragging = false;
     updateDisplay(game);
@@ -275,6 +361,7 @@ export const mountGame: Screen = (root, navigate) => {
     const game = state;
     dragging = false;
     if (finishPath(game)) {
+      onEnd(game);
       updateHints(game);
       return;
     }
@@ -291,6 +378,7 @@ export const mountGame: Screen = (root, navigate) => {
   });
   revealBtn.addEventListener('click', revealSolution);
   newGameBtn.addEventListener('click', start);
+  shareBtn.addEventListener('click', () => void share());
   root.querySelector<HTMLButtonElement>('.back')!.addEventListener('click', () => navigate('menu'));
 
   function showError(error: unknown): void {
@@ -303,14 +391,19 @@ export const mountGame: Screen = (root, navigate) => {
     hintsEl.replaceChildren();
     hintBtn.disabled = true;
     revealBtn.disabled = true;
+    shareBtn.hidden = true;
+    clockEl.hidden = true;
     console.error(error);
   }
 
   start();
+  if (mode.timer) clockTimer = window.setInterval(updateClock, CLOCK_STEP_MS);
 
-  // En quittant l'écran : arrêt des minuteurs (tracé raté, animation de la solution)
+  // En quittant l'écran : arrêt des minuteurs (tracé raté, animation de la solution, chronomètre)
   return () => {
     window.clearTimeout(clearTimer);
     window.clearInterval(revealTimer);
+    window.clearInterval(clockTimer);
+    window.clearTimeout(copiedTimer);
   };
-};
+}

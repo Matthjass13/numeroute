@@ -40,3 +40,9 @@ export function showValue(el: HTMLElement, value: Fraction): void {
   wrapper.append(fraction);
   el.append(wrapper);
 }
+
+/** Chronomètre : « 0:07 », « 1:20 », « 12:05 » (minutes:secondes). */
+export function formatClock(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

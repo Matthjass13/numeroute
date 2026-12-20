@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clearPath,
+  elapsedMs,
   finishPath,
   giveUp,
   hintsLeft,
@@ -181,5 +182,35 @@ describe('murs', () => {
     expect(visitCell(state, { row: 1, col: 0 })).toBe(false); // mur
     expect(state.path).toEqual([{ row: 0, col: 0 }]);
     expect(visitCell(state, { row: 0, col: 1 })).toBe(true); // 2, case libre
+  });
+});
+
+describe('chronomètre', () => {
+  it('compte le temps depuis le début tant que la partie est en cours', () => {
+    const state = newGame(PUZZLE, HINTS, 1000);
+    expect(state.endedAt).toBeNull();
+    expect(elapsedMs(state, 4500)).toBe(3500);
+  });
+
+  it("s'arrête à la victoire", () => {
+    const state = newGame(PUZZLE, HINTS, 1000);
+    startPath(state, SECRET[0]);
+    for (const pos of SECRET.slice(1)) visitCell(state, pos);
+    expect(finishPath(state, 8000)).toBe(true);
+    expect(elapsedMs(state, 60_000)).toBe(7000);
+  });
+
+  it("s'arrête à l'abandon", () => {
+    const state = newGame(PUZZLE, HINTS, 1000);
+    giveUp(state, 3000);
+    expect(state.endedAt).toBe(3000);
+    expect(elapsedMs(state, 60_000)).toBe(2000);
+  });
+
+  it("un essai raté ne l'arrête pas", () => {
+    const state = newGame(PUZZLE, HINTS, 1000);
+    startPath(state, SECRET[0]);
+    expect(finishPath(state, 2000)).toBe(false);
+    expect(state.endedAt).toBeNull();
   });
 });
